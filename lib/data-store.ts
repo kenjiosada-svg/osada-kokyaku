@@ -19,14 +19,16 @@ export interface DataStore {
   getCustomer(id: string): Promise<Customer | null>;
   saveCustomer(customer: Customer): Promise<Customer>;
 
-  listContactLogs(customerId: string): Promise<ContactLog[]>;
+  /** customerId を省くと全顧客分 */
+  listContactLogs(customerId?: string): Promise<ContactLog[]>;
   saveContactLog(log: ContactLog): Promise<ContactLog>;
 
   listDeals(): Promise<Deal[]>;
   getDeal(id: string): Promise<Deal | null>;
   saveDeal(deal: Deal): Promise<Deal>;
 
-  listDealDocuments(dealId: string): Promise<DealDocument[]>;
+  /** dealId を省くと全案件分 */
+  listDealDocuments(dealId?: string): Promise<DealDocument[]>;
   saveDealDocument(doc: DealDocument): Promise<DealDocument>;
 
   /** 研修用：ダミーデータの状態に戻す */
@@ -111,8 +113,10 @@ class LocalStorageDataStore implements DataStore {
     return this.upsert(this.load().customers, customer, (c) => c.id === customer.id);
   }
 
-  async listContactLogs(customerId: string) {
-    return structuredClone(this.load().contactLogs.filter((l) => l.customerId === customerId));
+  async listContactLogs(customerId?: string) {
+    return structuredClone(
+      this.load().contactLogs.filter((l) => customerId === undefined || l.customerId === customerId),
+    );
   }
   async saveContactLog(log: ContactLog) {
     return this.upsert(this.load().contactLogs, log, (l) => l.id === log.id);
@@ -129,8 +133,10 @@ class LocalStorageDataStore implements DataStore {
     return this.upsert(this.load().deals, deal, (d) => d.id === deal.id);
   }
 
-  async listDealDocuments(dealId: string) {
-    return structuredClone(this.load().dealDocuments.filter((d) => d.dealId === dealId));
+  async listDealDocuments(dealId?: string) {
+    return structuredClone(
+      this.load().dealDocuments.filter((d) => dealId === undefined || d.dealId === dealId),
+    );
   }
   async saveDealDocument(doc: DealDocument) {
     return this.upsert(

@@ -1,14 +1,197 @@
 "use client";
 
-import ComingSoon from "@/components/ComingSoon";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { getDataStore } from "@/lib/data-store";
+import { formatDate, formatYen, today } from "@/lib/format";
+import { customerName, documentProgress, staffName } from "@/lib/helpers";
+import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
+import type { Deal, DealStatus, DealType } from "@/lib/types";
+import { useLoad } from "@/lib/use-load";
 
-async function loadSummary() {
-  const deals = await getDataStore().listDeals();
-  const active = deals.filter((d) => d.status === "進行中").length;
-  return `現在の案件データ：${deals.length}件（うち進行中 ${active}件）`;
+function Board() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const typeParam = params.get("type") as DealType | null;
+  const type: DealType = typeParam && DEAL_TYPES.includes(typeParam) ? typeParam : "売却";
+  const [staffId, setStaffId] = useState("");
+  const [showClosed, setShowClosed] = useState(false);
+
+  const { data, reload } = useLoad(async () => {
+    const store = getDataStore();
+    const [deals, customers, staff, docs] = await Promise.all([
+      store.listDeals(),
+      store.listCustomers(),
+      store.listStaff(),
+      store.listDealDocuments(),
+    ]);
+    return { deals, customers, staff, docs };
+  }, []);
+
+  if (!data) return <p className="muted">読み込み中…</p>;
+
+  const visible = data.deals.filter(
+    (d) => (!staffId || d.staffId === staffId) && (showClosed || d.status === "進行中"),
+  );
+  const stages = STAGES[type];
+
+  async function update(deal: Deal, changes: { stage?: string; status?: DealStatus }) {
+    const now = today();
+    const next: Deal = { ...deal, ...changes, updatedAt: now };
+    if (changes.stage && changes.stage !== deal.stage) {
+      next.stageHistory = [...deal.stageHistory, { stage: changes.stage, date: now, staffId: deal.staffId }];
+    }
+    await getDataStore().saveDeal(next);
+    reload();
+  }
+
+  function enteredDate(d: Deal) {
+    const h = [...d.stageHistory].reverse().find((x) => x.stage === d.stage);
+    return h?.date ?? d.createdAt;
+  }
+
+  return (
+    <>
+      <div className="tabs" role="tablist">
+        {DEAL_TYPES.map((t) => {
+          const count = visible.filter((d) => d.type === t).length;
+          return (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={t === type}
+              className={t === type ? "tab active" : "tab"}
+              onClick={() => router.replace(`/deals?type=${encodeURIComponent(t)}`)}
+            >
+              {t}
+              <span className="tab-count">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="board-toolbar">
+        <label className="field">
+          <span>担当者</span>
+          <select value={staffId} onChange={(e) => setStaffId(e.target.value)}>
+            <option value="">すべて</option>
+            {data.staff.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="checkbox">
+          <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
+          完了・中止も表示
+        </label>
+        <Link href={`/deals/new?type=${encodeURIComponent(type)}`} className="button">
+          ＋ 案件を追加
+        </Link>
+      </div>
+
+      <div className="board">
+        {stages.map((stage, si) => {
+          const cards = visible
+            .filter((d) => d.type === type && d.stage === stage)
+            .sort((a, b) => enteredDate(a).localeCompare(enteredDate(b)));
+          return (
+            <div key={stage} className="column">
+              <div className="column-head">
+                {stage}
+                <span className="tab-count">{cards.length}</span>
+              </div>
+              {cards.length === 0 && <p className="small muted column-empty">なし</p>}
+              {cards.map((d) => {
+                const customer = data.customers.find((c) => c.id === d.customerId);
+                const progress = DOCUMENT_DEAL_TYPES.includes(d.type) ? documentProgress(d, data.docs) : null;
+                const isLast = si === stages.length - 1;
+                return (
+                  <div key={d.id} className={`deal-card status-${d.status}`}>
+                    {d.status !== "進行中" && <span className="badge muted-badge">{d.status}</span>}
+                    <Link href={`/customers/${d.customerId}`} className="deal-customer">
+                      {customerName(customer)}
+                    </Link>
+                    <Link href={`/deals/${d.id}/edit`} className="deal-title">
+                      {d.title}
+                    </Link>
+                    {d.address && <div className="small muted">{d.address}</div>}
+                    <div className="small">
+                      {formatYen(d.amount)}
+                      {d.position && ` ／ ${d.position}`}
+                    </div>
+                    <div className="small muted">
+                      担当：{staffName(data.staff, d.staffId)} ／ {formatDate(enteredDate(d))}〜
+                    </div>
+                    {progress && (
+                      <Link
+                        href={`/deals/${d.id}/documents`}
+                        className={progress.remaining > 0 ? "doc-chip missing" : "doc-chip ok"}
+                      >
+                        {progress.remaining > 0 ? `書類 残り${progress.remaining}件` : "書類 そろい済み"}
+                      </Link>
+                    )}
+                    {d.status === "進行中" ? (
+                      <div className="card-actions">
+                        <button
+                          type="button"
+                          className="button secondary small"
+                          disabled={si === 0}
+                          onClick={() => update(d, { stage: stages[si - 1] })}
+                        >
+                          ◀ 戻す
+                        </button>
+                        {isLast ? (
+                          <button type="button" className="button small" onClick={() => update(d, { status: "完了" })}>
+                            完了にする
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="button small"
+                            onClick={() => update(d, { stage: stages[si + 1] })}
+                          >
+                            進める ▶
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="link-button small"
+                          onClick={() => {
+                            if (window.confirm(`「${d.title}」を中止にしますか？`)) update(d, { status: "中止" });
+                          }}
+                        >
+                          中止
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="card-actions">
+                        <button type="button" className="button secondary small" onClick={() => update(d, { status: "進行中" })}>
+                          進行中に戻す
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
 }
 
 export default function DealsPage() {
-  return <ComingSoon title="案件ボード" step="順番6" loadSummary={loadSummary} />;
+  return (
+    <section>
+      <h1>案件ボード</h1>
+      <Suspense fallback={<p className="muted">読み込み中…</p>}>
+        <Board />
+      </Suspense>
+    </section>
+  );
 }
