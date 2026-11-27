@@ -1,0 +1,142 @@
+// データの形（型）をまとめたファイル。
+// あとでSupabaseにつなぎ替えるときも、この形はそのまま使う。
+
+/** 日付は西暦の文字列で持つ（例："2026-12-01"） */
+export type DateString = string;
+
+export type CustomerKind = "個人" | "法人";
+
+export type InquiryType =
+  | "売却"
+  | "購入"
+  | "買替"
+  | "賃貸"
+  | "管理"
+  | "コンサル"
+  | "リフォーム"
+  | "その他";
+
+/** 案件の種別（「買替」は売却・購入の2案件に分けるので入らない） */
+export type DealType =
+  | "売却"
+  | "購入"
+  | "賃貸"
+  | "管理"
+  | "コンサル"
+  | "リフォーム"
+  | "その他";
+
+export type Media =
+  | "HOME4U"
+  | "SUUMO"
+  | "athome"
+  | "紹介"
+  | "交流会"
+  | "既取"
+  | "業者"
+  | "友人"
+  | "現地販売会";
+
+export type Rank = "A" | "B" | "C";
+
+export type PropertyType = "土地" | "戸建" | "区分マンション" | "一棟・その他";
+
+export type Position = "元付" | "客付" | "両手" | "自社買取" | "自社再販";
+
+export type DealStatus = "進行中" | "完了" | "中止";
+
+export type DocumentTiming = "契約時" | "決済時";
+
+/** 担当者（社内） */
+export interface Staff {
+  id: string;
+  name: string;
+  /** false にすると選択肢に出なくなる（過去のデータには名前が残る） */
+  active: boolean;
+}
+
+/** 顧客 */
+export interface Customer {
+  id: string;
+  kind: CustomerKind;
+  /** 個人の氏名 */
+  name: string;
+  /** 法人の会社名 */
+  companyName: string;
+  /** 法人の先方担当者名 */
+  contactPerson: string;
+  address: string;
+  phone: string;
+  email: string;
+  inquiryType: InquiryType;
+  sellerMedia: Media | null;
+  buyerMedia: Media | null;
+  staffId: string;
+  rank: Rank | null;
+  memo: string;
+  createdAt: DateString;
+  updatedAt: DateString;
+}
+
+/** 対応履歴 */
+export interface ContactLog {
+  id: string;
+  customerId: string;
+  date: DateString;
+  content: string;
+  staffId: string;
+}
+
+/** 段階の変更記録 */
+export interface StageChange {
+  stage: string;
+  date: DateString;
+  staffId: string;
+}
+
+/** 案件 */
+export interface Deal {
+  id: string;
+  customerId: string;
+  type: DealType;
+  title: string;
+  address: string;
+  /** 査定額・価格・賃料など。円の整数。未定は null */
+  amount: number | null;
+  stage: string;
+  status: DealStatus;
+  staffId: string;
+  /** 売却・購入のみ */
+  propertyType: PropertyType | null;
+  /** 売却・購入のみ */
+  position: Position | null;
+  stageHistory: StageChange[];
+  createdAt: DateString;
+  updatedAt: DateString;
+}
+
+/** 必要書類のマスタ（docs/必要書類.md の内容） */
+export interface DocumentMaster {
+  id: string;
+  name: string;
+  timing: DocumentTiming;
+  /** 指定があれば、この立場のときだけ表示 */
+  positions?: Position[];
+  /** 指定があれば、この物件種別のときは表示しない */
+  excludePropertyTypes?: PropertyType[];
+  /** 指定があれば、この物件種別のときだけ表示 */
+  onlyPropertyTypes?: PropertyType[];
+  /** 「あれば」「作成した場合」など、担当者が対象外にできる書類の補足 */
+  note?: string;
+}
+
+/** 案件ごとの書類チェック */
+export interface DealDocument {
+  dealId: string;
+  documentId: string;
+  done: boolean;
+  checkedAt: DateString | null;
+  checkedBy: string | null;
+  notApplicable: boolean;
+  memo: string;
+}

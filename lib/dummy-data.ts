@@ -1,0 +1,197 @@
+// 研修用のダミーデータ。実在の人・会社とは関係ありません。
+// 電話番号は架空、メールは example.com、住所の町名は「○○」で伏せています。
+import type { ContactLog, Customer, Deal, DealDocument, Staff } from "./types";
+
+export const DUMMY_STAFF: Staff[] = [
+  { id: "st1", name: "長田", active: true },
+  { id: "st2", name: "手代木", active: true },
+];
+
+function customer(c: Partial<Customer> & Pick<Customer, "id" | "inquiryType" | "staffId">): Customer {
+  return {
+    kind: "個人",
+    name: "",
+    companyName: "",
+    contactPerson: "",
+    address: "",
+    phone: "",
+    email: "",
+    sellerMedia: null,
+    buyerMedia: null,
+    rank: null,
+    memo: "",
+    createdAt: "2026-10-01",
+    updatedAt: "2026-10-01",
+    ...c,
+  };
+}
+
+export const DUMMY_CUSTOMERS: Customer[] = [
+  customer({
+    id: "cu01", name: "山田 太郎", address: "神奈川県川崎市中原区○○町1-2-3",
+    phone: "090-0000-0001", email: "yamada@example.com", inquiryType: "売却",
+    sellerMedia: "HOME4U", staffId: "st1", rank: "A",
+    memo: "築25年の戸建。年内に売却したい意向。", createdAt: "2026-09-10", updatedAt: "2026-11-20",
+  }),
+  customer({
+    id: "cu02", name: "佐藤 花子", address: "神奈川県川崎市幸区○○1-4-5",
+    phone: "090-0000-0002", email: "sato@example.com", inquiryType: "購入",
+    buyerMedia: "SUUMO", staffId: "st2", rank: "B",
+    memo: "中原区・幸区でマンション希望。予算4,000万円前後。", createdAt: "2026-10-05", updatedAt: "2026-11-18",
+  }),
+  customer({
+    id: "cu03", name: "鈴木 一郎", address: "神奈川県横浜市鶴見区○○町2-3-1",
+    phone: "080-0000-0003", email: "suzuki@example.com", inquiryType: "買替",
+    sellerMedia: "紹介", buyerMedia: "紹介", staffId: "st1", rank: "A",
+    memo: "今のマンションを売って戸建に買い替え希望。", createdAt: "2026-08-22", updatedAt: "2026-11-25",
+  }),
+  customer({
+    id: "cu04", kind: "法人", companyName: "株式会社サンプル商事", contactPerson: "高橋 健",
+    address: "神奈川県横浜市西区○○2-1-8", phone: "045-000-0004", email: "takahashi@example.com",
+    inquiryType: "管理", sellerMedia: "交流会", staffId: "st2", rank: "B",
+    memo: "所有アパート（8戸）の管理会社変更を検討中。", createdAt: "2026-10-12", updatedAt: "2026-11-10",
+  }),
+  customer({
+    id: "cu05", name: "田中 美咲", address: "神奈川県川崎市川崎区○○町3-3-3",
+    phone: "070-0000-0005", email: "tanaka@example.com", inquiryType: "賃貸",
+    buyerMedia: "athome", staffId: "st2", rank: "C",
+    memo: "1LDK希望。2月までに入居したい。", createdAt: "2026-11-01", updatedAt: "2026-11-22",
+  }),
+  customer({
+    id: "cu06", name: "伊藤 誠", address: "神奈川県横浜市神奈川区○○1-9-2",
+    phone: "090-0000-0006", email: "ito@example.com", inquiryType: "売却",
+    sellerMedia: "既取", staffId: "st1", rank: "A",
+    memo: "相続した土地。早期の現金化希望のため自社買取で進行。", createdAt: "2026-09-28", updatedAt: "2026-11-24",
+  }),
+  customer({
+    id: "cu07", name: "渡辺 さくら", address: "神奈川県川崎市中原区○○4-1-1",
+    phone: "080-0000-0007", email: "watanabe@example.com", inquiryType: "購入",
+    buyerMedia: "現地販売会", staffId: "st1", rank: "A",
+    memo: "当社再販物件（中区のマンション）を検討中。", createdAt: "2026-10-20", updatedAt: "2026-11-26",
+  }),
+  customer({
+    id: "cu08", kind: "法人", companyName: "有限会社テスト建設", contactPerson: "中村 修",
+    address: "神奈川県横浜市中区○○町5-6-7", phone: "045-000-0008", email: "nakamura@example.com",
+    inquiryType: "コンサル", sellerMedia: "業者", staffId: "st2", rank: "C",
+    memo: "所有地の活用方法について相談。", createdAt: "2026-11-05", updatedAt: "2026-11-15",
+  }),
+  customer({
+    id: "cu09", name: "小林 大輔", address: "神奈川県川崎市幸区○○2-2-2",
+    phone: "090-0000-0009", email: "kobayashi@example.com", inquiryType: "リフォーム",
+    sellerMedia: "友人", staffId: "st1", rank: "B",
+    memo: "水回りのリフォーム相談。", createdAt: "2026-11-08", updatedAt: "2026-11-12",
+  }),
+  customer({
+    id: "cu10", name: "加藤 由美", address: "神奈川県横浜市鶴見区○○3-5-1",
+    phone: "080-0000-0010", email: "kato@example.com", inquiryType: "その他",
+    staffId: "st2", rank: null,
+    memo: "近隣の相場について問い合わせ。", createdAt: "2026-11-21", updatedAt: "2026-11-21",
+  }),
+];
+
+export const DUMMY_CONTACT_LOGS: ContactLog[] = [
+  { id: "lg01", customerId: "cu01", date: "2026-09-10", content: "HOME4Uから査定依頼。電話で日程調整。", staffId: "st1" },
+  { id: "lg02", customerId: "cu01", date: "2026-09-15", content: "訪問査定。査定書を後日郵送と伝える。", staffId: "st1" },
+  { id: "lg03", customerId: "cu01", date: "2026-10-01", content: "専任媒介契約を締結。", staffId: "st1" },
+  { id: "lg04", customerId: "cu01", date: "2026-11-20", content: "購入申込あり。契約日を12/5で調整中。", staffId: "st1" },
+  { id: "lg05", customerId: "cu02", date: "2026-10-05", content: "SUUMOから資料請求。物件資料をメール送付。", staffId: "st2" },
+  { id: "lg06", customerId: "cu02", date: "2026-11-18", content: "2件案内。1件を前向きに検討中。", staffId: "st2" },
+  { id: "lg07", customerId: "cu03", date: "2026-08-22", content: "紹介で来店。買替の流れを説明。", staffId: "st1" },
+  { id: "lg08", customerId: "cu03", date: "2026-11-25", content: "売却側の査定結果を報告。購入物件の資料を送付。", staffId: "st1" },
+  { id: "lg09", customerId: "cu04", date: "2026-11-10", content: "管理条件の打合せ。見積書を提出。", staffId: "st2" },
+  { id: "lg10", customerId: "cu05", date: "2026-11-22", content: "2件内見。申込を検討中。", staffId: "st2" },
+  { id: "lg11", customerId: "cu06", date: "2026-11-24", content: "自社買取の条件で合意。契約日を調整。", staffId: "st1" },
+  { id: "lg12", customerId: "cu07", date: "2026-11-26", content: "銀行の事前審査を申込。", staffId: "st1" },
+];
+
+function deal(d: Partial<Deal> & Pick<Deal, "id" | "customerId" | "type" | "title" | "stage" | "staffId">): Deal {
+  return {
+    address: "",
+    amount: null,
+    status: "進行中",
+    propertyType: null,
+    position: null,
+    stageHistory: [{ stage: d.stage, date: d.createdAt ?? "2026-10-01", staffId: d.staffId }],
+    createdAt: "2026-10-01",
+    updatedAt: "2026-10-01",
+    ...d,
+  };
+}
+
+export const DUMMY_DEALS: Deal[] = [
+  deal({
+    id: "dl01", customerId: "cu01", type: "売却", title: "中原区○○町 戸建売却",
+    address: "川崎市中原区○○町1-2-3", amount: 52800000, stage: "契約", staffId: "st1",
+    propertyType: "戸建", position: "両手", createdAt: "2026-09-10", updatedAt: "2026-11-20",
+    stageHistory: [
+      { stage: "問合せ", date: "2026-09-10", staffId: "st1" },
+      { stage: "査定", date: "2026-09-15", staffId: "st1" },
+      { stage: "媒介", date: "2026-10-01", staffId: "st1" },
+      { stage: "契約", date: "2026-11-20", staffId: "st1" },
+    ],
+  }),
+  deal({
+    id: "dl02", customerId: "cu02", type: "購入", title: "幸区・中原区 マンション購入",
+    amount: 40000000, stage: "案内", staffId: "st2",
+    propertyType: "区分マンション", position: "客付", createdAt: "2026-10-05", updatedAt: "2026-11-18",
+  }),
+  deal({
+    id: "dl03", customerId: "cu03", type: "売却", title: "鶴見区 マンション売却（買替）",
+    address: "横浜市鶴見区○○町2-3-1", amount: 36500000, stage: "査定", staffId: "st1",
+    propertyType: "区分マンション", position: "元付", createdAt: "2026-08-22", updatedAt: "2026-11-25",
+  }),
+  deal({
+    id: "dl04", customerId: "cu03", type: "購入", title: "鶴見区・神奈川区 戸建購入（買替）",
+    amount: 55000000, stage: "資料送付", staffId: "st1",
+    propertyType: "戸建", position: "客付", createdAt: "2026-11-25", updatedAt: "2026-11-25",
+  }),
+  deal({
+    id: "dl05", customerId: "cu04", type: "管理", title: "西区 アパート管理受託",
+    address: "横浜市西区○○2-1-8", amount: 80000, stage: "打合せ", staffId: "st2",
+    createdAt: "2026-10-12", updatedAt: "2026-11-10",
+  }),
+  deal({
+    id: "dl06", customerId: "cu05", type: "賃貸", title: "川崎区 1LDK 賃貸",
+    amount: 98000, stage: "案内", staffId: "st2", createdAt: "2026-11-01", updatedAt: "2026-11-22",
+  }),
+  deal({
+    id: "dl07", customerId: "cu06", type: "売却", title: "神奈川区○○ 土地 自社買取",
+    address: "横浜市神奈川区○○1-9-2", amount: 31000000, stage: "契約", staffId: "st1",
+    propertyType: "土地", position: "自社買取", createdAt: "2026-09-28", updatedAt: "2026-11-24",
+  }),
+  deal({
+    id: "dl08", customerId: "cu07", type: "購入", title: "中区 再販マンション（KAERO売却）",
+    address: "横浜市中区○○町7-1-1", amount: 42800000, stage: "銀行審査", staffId: "st1",
+    propertyType: "区分マンション", position: "自社再販", createdAt: "2026-10-20", updatedAt: "2026-11-26",
+  }),
+  deal({
+    id: "dl09", customerId: "cu08", type: "コンサル", title: "中区 所有地の活用相談",
+    stage: "対応中", staffId: "st2", createdAt: "2026-11-05", updatedAt: "2026-11-15",
+  }),
+  deal({
+    id: "dl10", customerId: "cu09", type: "リフォーム", title: "幸区 水回りリフォーム",
+    amount: 1500000, stage: "問合せ", staffId: "st1", createdAt: "2026-11-08", updatedAt: "2026-11-12",
+  }),
+];
+
+export const DUMMY_DEAL_DOCUMENTS: DealDocument[] = [
+  ...["c01", "c02", "c04", "c05", "c06", "c11", "c12", "c13", "c14"].map((documentId) => ({
+    dealId: "dl01",
+    documentId,
+    done: true,
+    checkedAt: "2026-11-20",
+    checkedBy: "st1",
+    notApplicable: false,
+    memo: "",
+  })),
+  { dealId: "dl01", documentId: "c03", done: false, checkedAt: "2026-11-20", checkedBy: "st1", notApplicable: true, memo: "覚書なし" },
+  ...["c01", "c13", "c14", "c15"].map((documentId) => ({
+    dealId: "dl07",
+    documentId,
+    done: true,
+    checkedAt: "2026-11-24",
+    checkedBy: "st1",
+    notApplicable: false,
+    memo: "",
+  })),
+];

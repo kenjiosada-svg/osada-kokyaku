@@ -1,0 +1,76 @@
+// 選択肢や段階など、画面で使う決まった一覧
+import type {
+  DealStatus,
+  DealType,
+  InquiryType,
+  Media,
+  Position,
+  PropertyType,
+  Rank,
+} from "./types";
+
+export const INQUIRY_TYPES: InquiryType[] = [
+  "売却",
+  "購入",
+  "買替",
+  "賃貸",
+  "管理",
+  "コンサル",
+  "リフォーム",
+  "その他",
+];
+
+export const DEAL_TYPES: DealType[] = [
+  "売却",
+  "購入",
+  "賃貸",
+  "管理",
+  "コンサル",
+  "リフォーム",
+  "その他",
+];
+
+export const MEDIA: Media[] = [
+  "HOME4U",
+  "SUUMO",
+  "athome",
+  "紹介",
+  "交流会",
+  "既取",
+  "業者",
+  "友人",
+  "現地販売会",
+];
+
+export const RANKS: Rank[] = ["A", "B", "C"];
+
+export const PROPERTY_TYPES: PropertyType[] = [
+  "土地",
+  "戸建",
+  "区分マンション",
+  "一棟・その他",
+];
+
+export const POSITIONS: Position[] = ["元付", "客付", "両手", "自社買取", "自社再販"];
+
+/** 自社買取は売却案件、自社再販は購入案件で選ぶ */
+export const POSITIONS_BY_DEAL_TYPE: Partial<Record<DealType, Position[]>> = {
+  売却: ["元付", "両手", "自社買取"],
+  購入: ["客付", "両手", "自社再販"],
+};
+
+export const DEAL_STATUSES: DealStatus[] = ["進行中", "完了", "中止"];
+
+/** 種別ごとの段階 */
+export const STAGES: Record<DealType, string[]> = {
+  売却: ["問合せ", "査定", "媒介", "契約", "決済"],
+  購入: ["問合せ", "資料送付", "案内", "銀行審査", "申込", "契約", "決済"],
+  賃貸: ["問合せ", "資料送付", "案内", "申込", "契約", "鍵引渡"],
+  管理: ["問合せ", "打合せ", "契約"],
+  コンサル: ["問合せ", "対応中", "完了"],
+  リフォーム: ["問合せ", "対応中", "完了"],
+  その他: ["問合せ", "対応中", "完了"],
+};
+
+/** 必要書類チェックを使う種別 */
+export const DOCUMENT_DEAL_TYPES: DealType[] = ["売却", "購入"];

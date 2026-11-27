@@ -1,0 +1,155 @@
+// データ係：画面からのデータの読み書きはすべてここを通す。
+// 今はブラウザ（localStorage）に保存している。
+// Supabaseにつなぎ替えるときは、この DataStore と同じ形のものを作って
+// getDataStore() の返す先を差し替えるだけでよい。
+import {
+  DUMMY_CONTACT_LOGS,
+  DUMMY_CUSTOMERS,
+  DUMMY_DEAL_DOCUMENTS,
+  DUMMY_DEALS,
+  DUMMY_STAFF,
+} from "./dummy-data";
+import type { ContactLog, Customer, Deal, DealDocument, Staff } from "./types";
+
+export interface DataStore {
+  listStaff(): Promise<Staff[]>;
+  saveStaff(staff: Staff): Promise<Staff>;
+
+  listCustomers(): Promise<Customer[]>;
+  getCustomer(id: string): Promise<Customer | null>;
+  saveCustomer(customer: Customer): Promise<Customer>;
+
+  listContactLogs(customerId: string): Promise<ContactLog[]>;
+  saveContactLog(log: ContactLog): Promise<ContactLog>;
+
+  listDeals(): Promise<Deal[]>;
+  getDeal(id: string): Promise<Deal | null>;
+  saveDeal(deal: Deal): Promise<Deal>;
+
+  listDealDocuments(dealId: string): Promise<DealDocument[]>;
+  saveDealDocument(doc: DealDocument): Promise<DealDocument>;
+
+  /** 研修用：ダミーデータの状態に戻す */
+  resetToDummy(): Promise<void>;
+}
+
+/** 新しいデータのIDを作る */
+export function newId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+// ---- ここから localStorage 版 ----
+
+const STORAGE_KEY = "kaero-kokyaku-v1";
+
+interface StoredData {
+  staff: Staff[];
+  customers: Customer[];
+  contactLogs: ContactLog[];
+  deals: Deal[];
+  dealDocuments: DealDocument[];
+}
+
+function dummyData(): StoredData {
+  // そのまま渡すと元データが書き換わるのでコピーする
+  return structuredClone({
+    staff: DUMMY_STAFF,
+    customers: DUMMY_CUSTOMERS,
+    contactLogs: DUMMY_CONTACT_LOGS,
+    deals: DUMMY_DEALS,
+    dealDocuments: DUMMY_DEAL_DOCUMENTS,
+  });
+}
+
+class LocalStorageDataStore implements DataStore {
+  private memory: StoredData | null = null;
+
+  private load(): StoredData {
+    if (this.memory) return this.memory;
+    let data: StoredData | null = null;
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) data = JSON.parse(raw) as StoredData;
+    } catch {
+      data = null;
+    }
+    this.memory = data ?? dummyData();
+    return this.memory;
+  }
+
+  private save(): void {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.memory));
+    } catch {
+      // 保存できない環境（プライベートモードなど）では、画面を開いている間だけ保持する
+    }
+  }
+
+  private upsert<T>(list: T[], item: T, same: (a: T) => boolean): T {
+    const i = list.findIndex(same);
+    if (i >= 0) list[i] = item;
+    else list.push(item);
+    this.save();
+    return structuredClone(item);
+  }
+
+  async listStaff() {
+    return structuredClone(this.load().staff);
+  }
+  async saveStaff(staff: Staff) {
+    return this.upsert(this.load().staff, staff, (s) => s.id === staff.id);
+  }
+
+  async listCustomers() {
+    return structuredClone(this.load().customers);
+  }
+  async getCustomer(id: string) {
+    const c = this.load().customers.find((x) => x.id === id);
+    return c ? structuredClone(c) : null;
+  }
+  async saveCustomer(customer: Customer) {
+    return this.upsert(this.load().customers, customer, (c) => c.id === customer.id);
+  }
+
+  async listContactLogs(customerId: string) {
+    return structuredClone(this.load().contactLogs.filter((l) => l.customerId === customerId));
+  }
+  async saveContactLog(log: ContactLog) {
+    return this.upsert(this.load().contactLogs, log, (l) => l.id === log.id);
+  }
+
+  async listDeals() {
+    return structuredClone(this.load().deals);
+  }
+  async getDeal(id: string) {
+    const d = this.load().deals.find((x) => x.id === id);
+    return d ? structuredClone(d) : null;
+  }
+  async saveDeal(deal: Deal) {
+    return this.upsert(this.load().deals, deal, (d) => d.id === deal.id);
+  }
+
+  async listDealDocuments(dealId: string) {
+    return structuredClone(this.load().dealDocuments.filter((d) => d.dealId === dealId));
+  }
+  async saveDealDocument(doc: DealDocument) {
+    return this.upsert(
+      this.load().dealDocuments,
+      doc,
+      (d) => d.dealId === doc.dealId && d.documentId === doc.documentId,
+    );
+  }
+
+  async resetToDummy() {
+    this.memory = dummyData();
+    this.save();
+  }
+}
+
+let store: DataStore | null = null;
+
+/** 画面からはこの関数でデータ係を受け取る（ブラウザ側でのみ呼ぶ） */
+export function getDataStore(): DataStore {
+  if (!store) store = new LocalStorageDataStore();
+  return store;
+}

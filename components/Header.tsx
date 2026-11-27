@@ -1,0 +1,33 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const MENU = [
+  { href: "/customers", label: "顧客一覧" },
+  { href: "/deals", label: "案件ボード" },
+  { href: "/settings/staff", label: "設定" },
+];
+
+export default function Header() {
+  const pathname = usePathname();
+  return (
+    <header className="header">
+      <div className="header-inner container">
+        <Link href="/customers" className="logo">
+          KAERO 顧客・案件管理
+        </Link>
+        <nav className="nav">
+          {MENU.map((m) => {
+            const active = pathname === m.href || pathname.startsWith(`${m.href}/`);
+            return (
+              <Link key={m.href} href={m.href} className={active ? "nav-link active" : "nav-link"}>
+                {m.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+  );
+}
