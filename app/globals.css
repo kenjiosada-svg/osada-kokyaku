@@ -857,6 +857,96 @@ h2 .doc-chip {
   font-weight: bold;
 }
 
+/* 売上一覧 */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 4px;
+  max-width: 100%;
+}
+
+.segmented button {
+  font: inherit;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: none;
+  padding: 8px 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--color-primary);
+}
+
+.segmented button.active {
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: bold;
+}
+
+.sales-total {
+  margin-bottom: 12px;
+}
+
+.sales-total strong {
+  font-size: 1.8rem;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sort-button {
+  font: inherit;
+  font-weight: bold;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.sort-button.active {
+  color: var(--color-primary);
+}
+
+.sort-mark {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.sort-button.active .sort-mark {
+  color: var(--color-primary);
+}
+
+.list-table tfoot td {
+  font-weight: bold;
+  background: #eef1f6;
+}
+
+.list-table tr.future td {
+  color: var(--color-muted);
+}
+
+.filters .field-period {
+  flex: 1.6 1 240px;
+}
+
+.summary-table {
+  max-width: 560px;
+}
+
+.undated {
+  margin-top: 16px;
+  border-left: 4px solid var(--color-danger);
+}
+
 @media (max-width: 800px) {
   .filters {
     gap: 8px;
@@ -911,8 +1001,19 @@ h2 .doc-chip {
     font-size: 1.05rem;
     flex-wrap: wrap;
   }
-  .list-table td.cell-title::before {
+  .list-table td.cell-title::before,
+  .list-table tfoot td::before {
     display: none;
+  }
+  .list-table td.num {
+    text-align: left;
+  }
+  .list-table tfoot td:empty {
+    display: none;
+  }
+  .segmented button {
+    padding: 8px 10px;
+    font-size: 0.9rem;
   }
   .doc-item {
     grid-template-columns: 1fr;
@@ -933,6 +1034,7 @@ h2 .doc-chip {
   .nav-link {
     flex: 1;
     text-align: center;
-    padding: 6px 4px;
+    padding: 6px 2px;
+    font-size: 0.9rem;
   }
 }
