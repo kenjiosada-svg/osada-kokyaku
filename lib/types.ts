@@ -160,6 +160,35 @@ export interface SaleItem {
   updatedAt: DateString;
 }
 
+/** 自社再販の収支（1つの自社再販の案件に1件）。金額はすべて円の整数。未入力は null */
+export interface ResaleProfit {
+  dealId: string;
+  /** 売却価格（消費税込みの総額） */
+  salePrice: number | null;
+  /** 仕入価格（消費税込みの総額） */
+  purchasePrice: number | null;
+  /** 土地の評価額（固定資産税評価額） */
+  landValue: number | null;
+  /** 建物の評価額（固定資産税評価額） */
+  buildingValue: number | null;
+  /** 以下は税抜（登録免許税は非課税） */
+  renovationCost: number | null;
+  brokerageFeePurchase: number | null;
+  brokerageFeeSale: number | null;
+  registrationCost: number | null;
+  registrationTax: number | null;
+  otherCost: number | null;
+  otherCostMemo: string;
+  /** 売却の契約日（契約ベースの計上日） */
+  contractDate: DateString | null;
+  /** 残代金の入金日（決済ベースの計上日） */
+  paymentDate: DateString | null;
+  /** 売上総利益の按分 */
+  shares: SaleShare[];
+  createdAt: DateString;
+  updatedAt: DateString;
+}
+
 /** 必要書類のマスタ（docs/必要書類.md の内容） */
 export interface DocumentMaster {
   id: string;

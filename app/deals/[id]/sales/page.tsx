@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import ResaleForm from "@/components/ResaleForm";
 import SaleItemForm from "@/components/SaleItemForm";
 import { getDataStore } from "@/lib/data-store";
 import { formatDate, formatYen, today } from "@/lib/format";
@@ -15,16 +16,17 @@ export default function DealSalesPage() {
   const { data, reload } = useLoad(async () => {
     const store = getDataStore();
     const deal = await store.getDeal(id);
-    const [customer, staff, items] = await Promise.all([
+    const [customer, staff, items, resale] = await Promise.all([
       deal ? store.getCustomer(deal.customerId) : Promise.resolve(null),
       store.listStaff(),
       store.listSaleItems(id),
+      store.listResaleProfits(id),
     ]);
     items.sort(
       (a, b) =>
         (a.contractDate ?? "9999").localeCompare(b.contractDate ?? "9999") || a.createdAt.localeCompare(b.createdAt),
     );
-    return { deal, customer, staff, items };
+    return { deal, customer, staff, items, resale: resale[0] ?? null };
   }, [id]);
   // null：フォームを閉じている、"new"：追加、それ以外：編集中の明細
   const [editing, setEditing] = useState<"new" | SaleItem | null>(null);
@@ -67,7 +69,7 @@ export default function DealSalesPage() {
         <Link href={`/deals?type=${encodeURIComponent(deal.type)}`}>案件ボード</Link> ＞{" "}
         <Link href={`/deals/${deal.id}/edit`}>{deal.title}</Link> ＞ 売上
       </p>
-      <h1>売上の入力</h1>
+      <h1>{isResale ? "収支計算（自社再販）" : "売上の入力"}</h1>
 
       <div className="card doc-summary">
         <div>
@@ -91,10 +93,12 @@ export default function DealSalesPage() {
       </div>
 
       {isResale ? (
-        <div className="card">
-          <p>自社再販（KAERO売却）の案件は、売上明細ではなく「収支計算」で売上総利益を入力します。</p>
-          <p className="muted">収支計算の画面は順番9で作ります。</p>
-        </div>
+        <>
+          <p className="small muted">
+            自社再販（KAERO売却）の案件は、売上明細の代わりに収支を入力します。売上一覧では売上総利益で数えます（売上でも見られます）。
+          </p>
+          <ResaleForm deal={deal} staff={staff} initial={data.resale} onSaved={reload} />
+        </>
       ) : (
         <>
           <label className="checkbox no-sales">

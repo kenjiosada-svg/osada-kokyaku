@@ -31,6 +31,15 @@ export function parseYen(text: string): number | null {
   return Number(t);
 }
 
+/** マイナスも受け付ける版（先頭の「-」「－」「▲」「△」をマイナスとみなす） */
+export function parseSignedYen(text: string): number | null {
+  const t = text.trim();
+  const negative = /^[-－−▲△]/.test(t);
+  const v = parseYen(negative ? t.slice(1) : t);
+  if (v === null || Number.isNaN(v)) return v;
+  return negative ? -v : v;
+}
+
 export interface DocumentProgress {
   /** 表示対象（対象外を除く）の書類数 */
   total: number;

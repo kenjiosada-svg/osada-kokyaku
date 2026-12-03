@@ -1,6 +1,6 @@
 // 研修用のダミーデータ。実在の人・会社とは関係ありません。
 // 電話番号は架空、メールは example.com、住所の町名は「○○」で伏せています。
-import type { ContactLog, Customer, Deal, DealDocument, SaleItem, Staff } from "./types";
+import type { ContactLog, Customer, Deal, DealDocument, ResaleProfit, SaleItem, Staff } from "./types";
 
 export const DUMMY_STAFF: Staff[] = [
   { id: "st1", name: "長田", active: true },
@@ -258,4 +258,27 @@ export const DUMMY_DEAL_DOCUMENTS: DealDocument[] = [
     notApplicable: false,
     memo: "",
   })),
+];
+
+export const DUMMY_RESALE_PROFITS: ResaleProfit[] = [
+  // 中区の再販マンション（銀行審査中のため、契約日・入金日はまだ）
+  {
+    dealId: "dl08",
+    salePrice: 42800000,
+    purchasePrice: 30000000,
+    landValue: 8000000,
+    buildingValue: 12000000,
+    renovationCost: 4500000,
+    brokerageFeePurchase: 1056000,
+    brokerageFeeSale: 0,
+    registrationCost: 150000,
+    registrationTax: 300000,
+    otherCost: 250000,
+    otherCostMemo: "不動産取得税",
+    contractDate: null,
+    paymentDate: null,
+    shares: [{ staffId: "st1", amount: 5845818 }],
+    createdAt: "2026-10-20",
+    updatedAt: "2026-11-26",
+  },
 ];

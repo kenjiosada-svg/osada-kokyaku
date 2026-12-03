@@ -7,10 +7,11 @@ import {
   DUMMY_CUSTOMERS,
   DUMMY_DEAL_DOCUMENTS,
   DUMMY_DEALS,
+  DUMMY_RESALE_PROFITS,
   DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
 } from "./dummy-data";
-import type { ContactLog, Customer, Deal, DealDocument, SaleItem, Staff } from "./types";
+import type { ContactLog, Customer, Deal, DealDocument, ResaleProfit, SaleItem, Staff } from "./types";
 
 export interface DataStore {
   listStaff(): Promise<Staff[]>;
@@ -37,6 +38,10 @@ export interface DataStore {
   saveSaleItem(item: SaleItem): Promise<SaleItem>;
   deleteSaleItem(id: string): Promise<void>;
 
+  /** dealId を省くと全案件分 */
+  listResaleProfits(dealId?: string): Promise<ResaleProfit[]>;
+  saveResaleProfit(profit: ResaleProfit): Promise<ResaleProfit>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -57,6 +62,7 @@ interface StoredData {
   deals: Deal[];
   dealDocuments: DealDocument[];
   saleItems: SaleItem[];
+  resaleProfits: ResaleProfit[];
 }
 
 function dummyData(): StoredData {
@@ -68,6 +74,7 @@ function dummyData(): StoredData {
     deals: DUMMY_DEALS,
     dealDocuments: DUMMY_DEAL_DOCUMENTS,
     saleItems: DUMMY_SALE_ITEMS,
+    resaleProfits: DUMMY_RESALE_PROFITS,
   });
 }
 
@@ -167,6 +174,15 @@ class LocalStorageDataStore implements DataStore {
     const data = this.load();
     data.saleItems = data.saleItems.filter((s) => s.id !== id);
     this.save();
+  }
+
+  async listResaleProfits(dealId?: string) {
+    return structuredClone(
+      this.load().resaleProfits.filter((r) => dealId === undefined || r.dealId === dealId),
+    );
+  }
+  async saveResaleProfit(profit: ResaleProfit) {
+    return this.upsert(this.load().resaleProfits, profit, (r) => r.dealId === profit.dealId);
   }
 
   async resetToDummy() {

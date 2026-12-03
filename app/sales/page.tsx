@@ -7,15 +7,28 @@ import { monthLabel, periodLabel, periodMonths, periodOf } from "@/lib/fiscal";
 import { formatDate, formatYen, today } from "@/lib/format";
 import { customerName, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, SALE_CATEGORIES } from "@/lib/master";
-import type { Customer, Deal, SaleCategory, SaleItem, Staff } from "@/lib/types";
+import { calcResale, splitAmount } from "@/lib/sales";
+import type { Customer, Deal, SaleShare, Staff } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
 
 type Base = "決済" | "契約";
 type SortKey = "date" | "category" | "amount" | "deal";
 type View = "list" | "month" | "category";
+type ResaleMode = "利益" | "売上";
+
+/** 一覧に並べる1行分（売上明細と自社再販の収支を同じ形にそろえたもの） */
+interface ListItem {
+  id: string;
+  category: string;
+  targetMonth: string | null;
+  contractDate: string | null;
+  paymentDate: string | null;
+  amount: number;
+  shares: SaleShare[];
+}
 
 interface Row {
-  item: SaleItem;
+  item: ListItem;
   deal: Deal;
   customer: Customer | undefined;
   /** 選んだベースでの計上日 */
@@ -25,18 +38,23 @@ interface Row {
 }
 
 /** 並べ替え・項目別の順番（種別ごとの項目を重複なく並べたもの） */
-const ALL_CATEGORIES: SaleCategory[] = Array.from(new Set(DEAL_TYPES.flatMap((t) => SALE_CATEGORIES[t])));
+const RESALE = "自社再販";
+const ALL_CATEGORIES: string[] = [
+  ...Array.from(new Set(DEAL_TYPES.flatMap((t) => SALE_CATEGORIES[t]))),
+  RESALE,
+];
 
 export default function SalesListPage() {
   const { data } = useLoad(async () => {
     const store = getDataStore();
-    const [items, deals, customers, staff] = await Promise.all([
+    const [saleItems, resales, deals, customers, staff] = await Promise.all([
       store.listSaleItems(),
+      store.listResaleProfits(),
       store.listDeals(),
       store.listCustomers(),
       store.listStaff(),
     ]);
-    return { items, deals, customers, staff };
+    return { saleItems, resales, deals, customers, staff };
   }, []);
 
   const currentPeriod = periodOf(today());
@@ -49,12 +67,39 @@ export default function SalesListPage() {
   const [view, setView] = useState<View>("list");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortAsc, setSortAsc] = useState(true);
+  const [resaleMode, setResaleMode] = useState<ResaleMode>("利益");
 
   const computed = useMemo(() => {
     if (!data) return null;
     const dealMap = new Map(data.deals.map((d) => [d.id, d]));
+    // 自社再販は「売上総利益」か「売上（売却価格・税抜）」を1行にする
+    const resaleItems: ListItem[] = data.resales.map((p) => {
+      const r = calcResale(p);
+      const amount = resaleMode === "利益" ? r.grossProfit : r.saleExTax;
+      // 売上で見るときの按分は、利益の按分の割合で分ける
+      const shares =
+        resaleMode === "利益" || r.grossProfit === 0
+          ? p.shares
+          : (() => {
+              const parts = splitAmount(amount, p.shares.map((s) => s.amount));
+              return p.shares.map((s, i) => ({ staffId: s.staffId, amount: parts[i] }));
+            })();
+      return {
+        id: `resale-${p.dealId}`,
+        dealId: p.dealId,
+        category: RESALE,
+        targetMonth: null,
+        contractDate: p.contractDate,
+        paymentDate: p.paymentDate,
+        amount,
+        shares,
+      };
+    });
+    const items: (ListItem & { dealId: string })[] = [...data.saleItems, ...resaleItems] as (ListItem & {
+      dealId: string;
+    })[];
     const all: Row[] = [];
-    for (const item of data.items) {
+    for (const item of items) {
       const deal = dealMap.get(item.dealId);
       if (!deal || deal.status === "中止") continue;
       if (category && item.category !== category) continue;
@@ -109,7 +154,7 @@ export default function SalesListPage() {
     }).filter((x) => x.count > 0);
 
     return { rows, undated, total, future, byMonth, byCategory };
-  }, [data, base, period, month, category, dealType, staffId, sortKey, sortAsc]);
+  }, [data, base, period, month, category, dealType, staffId, sortKey, sortAsc, resaleMode]);
 
   if (!data || !computed) return <p className="muted">読み込み中…</p>;
 
@@ -117,7 +162,7 @@ export default function SalesListPage() {
   const periods = Array.from(
     new Set([
       currentPeriod,
-      ...data.items.flatMap((i) =>
+      ...[...data.saleItems, ...data.resales.map((p) => ({ ...p, targetMonth: null }))].flatMap((i) =>
         [i.contractDate, i.paymentDate, i.targetMonth && `${i.targetMonth}-01`]
           .filter((d): d is string => Boolean(d))
           .map(periodOf),
@@ -159,6 +204,19 @@ export default function SalesListPage() {
             onClick={() => setBase(b)}
           >
             {b}ベース（{b === "決済" ? "入金日" : "契約日"}）
+          </button>
+        ))}
+      </div>
+      <div className="segmented resale-mode" role="group" aria-label="自社再販の数え方">
+        {(["利益", "売上"] as ResaleMode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            className={resaleMode === m ? "active" : ""}
+            aria-pressed={resaleMode === m}
+            onClick={() => setResaleMode(m)}
+          >
+            自社再販を{m === "利益" ? "売上総利益" : "売上（税抜）"}で見る
           </button>
         ))}
       </div>
