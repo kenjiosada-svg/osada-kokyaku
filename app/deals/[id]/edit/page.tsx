@@ -34,11 +34,16 @@ export default function EditDealPage() {
       </p>
       <div className="page-head">
         <h1>案件の編集</h1>
-        {DOCUMENT_DEAL_TYPES.includes(deal.type) && (
-          <Link href={`/deals/${deal.id}/documents`} className="button secondary">
-            必要書類チェック
+        <div className="button-row">
+          <Link href={`/deals/${deal.id}/sales`} className="button secondary">
+            売上
           </Link>
-        )}
+          {DOCUMENT_DEAL_TYPES.includes(deal.type) && (
+            <Link href={`/deals/${deal.id}/documents`} className="button secondary">
+              必要書類チェック
+            </Link>
+          )}
+        </div>
       </div>
       <DealForm initial={deal} staff={data.staff} customers={data.customers} />
       <div className="card" style={{ marginTop: 16 }}>

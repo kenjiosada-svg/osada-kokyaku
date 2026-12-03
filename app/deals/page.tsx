@@ -126,6 +126,9 @@ function Board() {
                     <div className="small muted">
                       担当：{staffName(data.staff, d.staffId)} ／ {formatDate(enteredDate(d))}〜
                     </div>
+                    <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
+                      売上
+                    </Link>
                     {progress && (
                       <Link
                         href={`/deals/${d.id}/documents`}

@@ -7,9 +7,10 @@ import {
   DUMMY_CUSTOMERS,
   DUMMY_DEAL_DOCUMENTS,
   DUMMY_DEALS,
+  DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
 } from "./dummy-data";
-import type { ContactLog, Customer, Deal, DealDocument, Staff } from "./types";
+import type { ContactLog, Customer, Deal, DealDocument, SaleItem, Staff } from "./types";
 
 export interface DataStore {
   listStaff(): Promise<Staff[]>;
@@ -31,6 +32,11 @@ export interface DataStore {
   listDealDocuments(dealId?: string): Promise<DealDocument[]>;
   saveDealDocument(doc: DealDocument): Promise<DealDocument>;
 
+  /** dealId を省くと全案件分 */
+  listSaleItems(dealId?: string): Promise<SaleItem[]>;
+  saveSaleItem(item: SaleItem): Promise<SaleItem>;
+  deleteSaleItem(id: string): Promise<void>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -50,6 +56,7 @@ interface StoredData {
   contactLogs: ContactLog[];
   deals: Deal[];
   dealDocuments: DealDocument[];
+  saleItems: SaleItem[];
 }
 
 function dummyData(): StoredData {
@@ -60,6 +67,7 @@ function dummyData(): StoredData {
     contactLogs: DUMMY_CONTACT_LOGS,
     deals: DUMMY_DEALS,
     dealDocuments: DUMMY_DEAL_DOCUMENTS,
+    saleItems: DUMMY_SALE_ITEMS,
   });
 }
 
@@ -75,7 +83,8 @@ class LocalStorageDataStore implements DataStore {
     } catch {
       data = null;
     }
-    this.memory = data ?? dummyData();
+    // 新しく増えたデータの種類が保存データにない場合は、ダミーデータで補う
+    this.memory = data ? { ...dummyData(), ...data } : dummyData();
     return this.memory;
   }
 
@@ -144,6 +153,20 @@ class LocalStorageDataStore implements DataStore {
       doc,
       (d) => d.dealId === doc.dealId && d.documentId === doc.documentId,
     );
+  }
+
+  async listSaleItems(dealId?: string) {
+    return structuredClone(
+      this.load().saleItems.filter((s) => dealId === undefined || s.dealId === dealId),
+    );
+  }
+  async saveSaleItem(item: SaleItem) {
+    return this.upsert(this.load().saleItems, item, (s) => s.id === item.id);
+  }
+  async deleteSaleItem(id: string) {
+    const data = this.load();
+    data.saleItems = data.saleItems.filter((s) => s.id !== id);
+    this.save();
   }
 
   async resetToDummy() {

@@ -142,6 +142,9 @@ export default function CustomerDetailPage() {
                         段階：{d.stage}（{d.status}）／ 金額：{formatYen(d.amount)} ／ 担当：
                         {staffName(staff, d.staffId)}
                       </div>
+                      <div className="small">
+                        <Link href={`/deals/${d.id}/sales`}>売上の入力</Link>
+                      </div>
                       {progress && (
                         <div className="small">
                           <Link href={`/deals/${d.id}/documents`}>必要書類</Link>：

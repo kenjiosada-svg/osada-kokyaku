@@ -1,6 +1,6 @@
 // 研修用のダミーデータ。実在の人・会社とは関係ありません。
 // 電話番号は架空、メールは example.com、住所の町名は「○○」で伏せています。
-import type { ContactLog, Customer, Deal, DealDocument, Staff } from "./types";
+import type { ContactLog, Customer, Deal, DealDocument, SaleItem, Staff } from "./types";
 
 export const DUMMY_STAFF: Staff[] = [
   { id: "st1", name: "長田", active: true },
@@ -87,6 +87,12 @@ export const DUMMY_CUSTOMERS: Customer[] = [
     staffId: "st2", rank: null,
     memo: "近隣の相場について問い合わせ。", createdAt: "2026-11-21", updatedAt: "2026-11-21",
   }),
+  customer({
+    id: "cu11", name: "松本 健太", address: "神奈川県横浜市鶴見区○○5-2-8",
+    phone: "090-0000-0011", email: "matsumoto@example.com", inquiryType: "賃貸",
+    buyerMedia: "SUUMO", staffId: "st2", rank: "B",
+    memo: "10月に2DKへ入居済み。", createdAt: "2026-09-20", updatedAt: "2026-11-05",
+  }),
 ];
 
 export const DUMMY_CONTACT_LOGS: ContactLog[] = [
@@ -171,6 +177,64 @@ export const DUMMY_DEALS: Deal[] = [
   deal({
     id: "dl10", customerId: "cu09", type: "リフォーム", title: "幸区 水回りリフォーム",
     amount: 1500000, stage: "問合せ", staffId: "st1", createdAt: "2026-11-08", updatedAt: "2026-11-12",
+  }),
+  deal({
+    id: "dl11", customerId: "cu11", type: "賃貸", title: "鶴見区 2DK 賃貸",
+    address: "横浜市鶴見区○○5-2-8", amount: 85000, stage: "鍵引渡", status: "完了", staffId: "st2",
+    createdAt: "2026-09-20", updatedAt: "2026-11-05",
+    stageHistory: [
+      { stage: "問合せ", date: "2026-09-20", staffId: "st2" },
+      { stage: "案内", date: "2026-09-27", staffId: "st2" },
+      { stage: "申込", date: "2026-10-01", staffId: "st2" },
+      { stage: "契約", date: "2026-10-15", staffId: "st2" },
+      { stage: "鍵引渡", date: "2026-10-31", staffId: "st2" },
+    ],
+  }),
+];
+
+function sale(s: Partial<SaleItem> & Pick<SaleItem, "id" | "dealId" | "category" | "amount" | "shares">): SaleItem {
+  return {
+    targetMonth: null,
+    contractDate: null,
+    paymentDate: null,
+    memo: "",
+    createdAt: "2026-11-20",
+    updatedAt: "2026-11-20",
+    ...s,
+  };
+}
+
+export const DUMMY_SALE_ITEMS: SaleItem[] = [
+  // 両手の売却：売主・買主から別々に受け取る。買主側は長田・手代木で按分
+  sale({
+    id: "sa01", dealId: "dl01", category: "仲介手数料（売主から）", amount: 1644000,
+    contractDate: "2026-11-20", shares: [{ staffId: "st1", amount: 1644000 }],
+    memo: "決済時に受領予定",
+  }),
+  sale({
+    id: "sa02", dealId: "dl01", category: "仲介手数料（買主から）", amount: 1644000,
+    contractDate: "2026-11-20", paymentDate: "2026-11-20",
+    shares: [
+      { staffId: "st1", amount: 1000000 },
+      { staffId: "st2", amount: 644000 },
+    ],
+    memo: "契約時に半金、決済時に残金の予定だったが契約時に全額受領",
+  }),
+  // 賃貸：仲介手数料と広告料を分ける
+  sale({
+    id: "sa03", dealId: "dl11", category: "仲介手数料（借主から）", amount: 85000,
+    contractDate: "2026-10-15", paymentDate: "2026-10-20", shares: [{ staffId: "st2", amount: 85000 }],
+    createdAt: "2026-10-15", updatedAt: "2026-10-20",
+  }),
+  sale({
+    id: "sa04", dealId: "dl11", category: "広告料", amount: 85000,
+    contractDate: "2026-10-15", paymentDate: "2026-11-05", shares: [{ staffId: "st2", amount: 85000 }],
+    createdAt: "2026-10-15", updatedAt: "2026-11-05",
+  }),
+  sale({
+    id: "sa05", dealId: "dl11", category: "保証会社紹介料", amount: 20000,
+    contractDate: "2026-10-15", shares: [{ staffId: "st2", amount: 20000 }],
+    createdAt: "2026-10-15", updatedAt: "2026-10-15",
   }),
 ];
 

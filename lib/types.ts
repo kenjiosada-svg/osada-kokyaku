@@ -111,6 +111,51 @@ export interface Deal {
   /** 売却・購入のみ */
   position: Position | null;
   stageHistory: StageChange[];
+  /** 売上がない案件。true なら入力漏れアラートを出さない */
+  noSales?: boolean;
+  createdAt: DateString;
+  updatedAt: DateString;
+}
+
+/** 売上明細の項目 */
+export type SaleCategory =
+  | "仲介手数料（売主から）"
+  | "仲介手数料（買主から）"
+  | "仲介手数料（借主から）"
+  | "仲介手数料（貸主から）"
+  | "広告料"
+  | "管理料（月額）"
+  | "更新事務手数料（借主から）"
+  | "更新事務手数料（貸主から）"
+  | "保証会社紹介料"
+  | "火災保険紹介料"
+  | "鍵交換費用"
+  | "NSレスキュー紹介料"
+  | "報酬・売上"
+  | "その他";
+
+/** 担当者ごとの按分 */
+export interface SaleShare {
+  staffId: string;
+  /** 円の整数 */
+  amount: number;
+}
+
+/** 売上明細 */
+export interface SaleItem {
+  id: string;
+  dealId: string;
+  category: SaleCategory;
+  /** 管理料のみ（例："2026-12"） */
+  targetMonth: string | null;
+  /** 円の整数・税抜 */
+  amount: number;
+  /** 契約ベースの計上日 */
+  contractDate: DateString | null;
+  /** 決済ベースの計上日 */
+  paymentDate: DateString | null;
+  shares: SaleShare[];
+  memo: string;
   createdAt: DateString;
   updatedAt: DateString;
 }

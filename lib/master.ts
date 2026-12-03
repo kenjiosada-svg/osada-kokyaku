@@ -7,6 +7,7 @@ import type {
   Position,
   PropertyType,
   Rank,
+  SaleCategory,
 } from "./types";
 
 export const INQUIRY_TYPES: InquiryType[] = [
@@ -74,3 +75,15 @@ export const STAGES: Record<DealType, string[]> = {
 
 /** 必要書類チェックを使う種別 */
 export const DOCUMENT_DEAL_TYPES: DealType[] = ["売却", "購入"];
+
+/** 種別ごとに選べる売上の項目 */
+const RENTAL_EXTRAS: SaleCategory[] = ["保証会社紹介料", "火災保険紹介料", "鍵交換費用", "NSレスキュー紹介料"];
+export const SALE_CATEGORIES: Record<DealType, SaleCategory[]> = {
+  売却: ["仲介手数料（売主から）", "仲介手数料（買主から）", "その他"],
+  購入: ["仲介手数料（売主から）", "仲介手数料（買主から）", "その他"],
+  賃貸: ["仲介手数料（借主から）", "仲介手数料（貸主から）", "広告料", ...RENTAL_EXTRAS, "その他"],
+  管理: ["管理料（月額）", "更新事務手数料（借主から）", "更新事務手数料（貸主から）", ...RENTAL_EXTRAS, "その他"],
+  コンサル: ["報酬・売上", "その他"],
+  リフォーム: ["報酬・売上", "その他"],
+  その他: ["報酬・売上", "その他"],
+};

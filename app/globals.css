@@ -751,6 +751,112 @@ h2 .doc-chip {
   font-size: 0.9rem;
 }
 
+/* 売上 */
+.sale-chip {
+  background: #e6ebf5;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+
+.sale-totals {
+  text-align: right;
+}
+
+.sale-totals strong {
+  font-size: 1.4rem;
+  margin-left: 8px;
+}
+
+.no-sales {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.sale-form {
+  margin-bottom: 16px;
+  max-width: none;
+}
+
+.sale-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sale-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 4px solid #1e6b33;
+}
+
+.sale-item.unpaid {
+  border-left-color: var(--color-danger);
+}
+
+.sale-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sale-item-head .badge {
+  margin-left: 0;
+  font-size: 0.9rem;
+}
+
+.sale-amount {
+  font-size: 1.2rem;
+}
+
+.sale-dates {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.share-box {
+  background: #f7f8fb;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 12px;
+  gap: 8px;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-row select {
+  flex: 1 1 40%;
+}
+
+.share-row input {
+  flex: 1 1 40%;
+  text-align: right;
+}
+
+.share-yen {
+  flex-shrink: 0;
+}
+
+.share-row .link-button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.share-ok {
+  color: #1e6b33;
+  font-weight: bold;
+}
+
 @media (max-width: 800px) {
   .filters {
     gap: 8px;
