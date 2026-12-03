@@ -95,7 +95,7 @@ export default function DealSalesPage() {
       {isResale ? (
         <>
           <p className="small muted">
-            自社再販（KAERO売却）の案件は、売上明細の代わりに収支を入力します。売上一覧では売上総利益で数えます（売上でも見られます）。
+            自社再販（KAERO売却）の案件は、売上明細の代わりに収支を入力します。売上一覧では売上総利益で数えます（経常利益・売上でも見られます）。
           </p>
           <ResaleForm deal={deal} staff={staff} initial={data.resale} onSaved={reload} />
         </>

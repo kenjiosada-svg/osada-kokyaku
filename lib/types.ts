@@ -160,7 +160,13 @@ export interface SaleItem {
   updatedAt: DateString;
 }
 
-/** 自社再販の収支（1つの自社再販の案件に1件）。金額はすべて円の整数。未入力は null */
+/** 収支計算のその他費用（①②③） */
+export interface OtherCost {
+  amount: number | null;
+  memo: string;
+}
+
+/** 自社再販の収支（1つの再販の案件に1件）。金額はすべて円の整数。未入力は null */
 export interface ResaleProfit {
   dealId: string;
   /** 売却価格（消費税込みの総額） */
@@ -171,14 +177,35 @@ export interface ResaleProfit {
   landValue: number | null;
   /** 建物の評価額（固定資産税評価額） */
   buildingValue: number | null;
-  /** 以下は税抜（登録免許税は非課税） */
+
+  // ---- 売上総利益の計算に使う費用（税抜） ----
   renovationCost: number | null;
   brokerageFeePurchase: number | null;
-  brokerageFeeSale: number | null;
+  /** 登記費用（登録免許税を含む） */
   registrationCost: number | null;
-  registrationTax: number | null;
-  otherCost: number | null;
-  otherCostMemo: string;
+  /** 不動産取得税 */
+  acquisitionTax: number | null;
+
+  // ---- 売上総利益から引く費用（経常利益の計算） ----
+  /** 借入金額 */
+  loanAmount: number | null;
+  /** 年利（%）。例：2.5 */
+  interestRate: number | null;
+  /** 借入期間（月） */
+  loanMonths: number | null;
+  /** 管理費・修繕積立金（月額） */
+  managementFeeMonthly: number | null;
+  /** 管理費・修繕積立金の負担月数 */
+  managementMonths: number | null;
+  /** 固定資産税・都市計画税（年税額） */
+  propertyTaxAnnual: number | null;
+  /** 固定資産税の負担月数 */
+  propertyTaxMonths: number | null;
+  /** 仲介手数料（再販時・税抜） */
+  brokerageFeeSale: number | null;
+  /** その他費用①②③ */
+  otherCosts: OtherCost[];
+
   /** 売却の契約日（契約ベースの計上日） */
   contractDate: DateString | null;
   /** 残代金の入金日（決済ベースの計上日） */

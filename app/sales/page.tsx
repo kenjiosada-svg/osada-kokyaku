@@ -14,7 +14,7 @@ import { useLoad } from "@/lib/use-load";
 type Base = "決済" | "契約";
 type SortKey = "date" | "category" | "amount" | "deal";
 type View = "list" | "month" | "category";
-type ResaleMode = "利益" | "売上";
+type ResaleMode = "売上総利益" | "経常利益" | "売上";
 
 /** 一覧に並べる1行分（売上明細と自社再販の収支を同じ形にそろえたもの） */
 interface ListItem {
@@ -67,7 +67,7 @@ export default function SalesListPage() {
   const [view, setView] = useState<View>("list");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortAsc, setSortAsc] = useState(true);
-  const [resaleMode, setResaleMode] = useState<ResaleMode>("利益");
+  const [resaleMode, setResaleMode] = useState<ResaleMode>("売上総利益");
 
   const computed = useMemo(() => {
     if (!data) return null;
@@ -75,10 +75,11 @@ export default function SalesListPage() {
     // 自社再販は「売上総利益」か「売上（売却価格・税抜）」を1行にする
     const resaleItems: ListItem[] = data.resales.map((p) => {
       const r = calcResale(p);
-      const amount = resaleMode === "利益" ? r.grossProfit : r.saleExTax;
-      // 売上で見るときの按分は、利益の按分の割合で分ける
+      const amount =
+        resaleMode === "売上総利益" ? r.grossProfit : resaleMode === "経常利益" ? r.ordinaryProfit : r.saleExTax;
+      // 経常利益・売上で見るときの按分は、売上総利益の按分の割合で分ける
       const shares =
-        resaleMode === "利益" || r.grossProfit === 0
+        resaleMode === "売上総利益" || r.grossProfit === 0
           ? p.shares
           : (() => {
               const parts = splitAmount(amount, p.shares.map((s) => s.amount));
@@ -208,7 +209,8 @@ export default function SalesListPage() {
         ))}
       </div>
       <div className="segmented resale-mode" role="group" aria-label="自社再販の数え方">
-        {(["利益", "売上"] as ResaleMode[]).map((m) => (
+        <span className="segmented-label">自社再販：</span>
+        {(["売上総利益", "経常利益", "売上"] as ResaleMode[]).map((m) => (
           <button
             key={m}
             type="button"
@@ -216,7 +218,7 @@ export default function SalesListPage() {
             aria-pressed={resaleMode === m}
             onClick={() => setResaleMode(m)}
           >
-            自社再販を{m === "利益" ? "売上総利益" : "売上（税抜）"}で見る
+            {m === "売上" ? "売上（税抜）" : m}
           </button>
         ))}
       </div>

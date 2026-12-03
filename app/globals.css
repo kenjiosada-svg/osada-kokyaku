@@ -1023,6 +1023,60 @@ h2 .doc-chip {
 
 .resale-mode {
   margin-left: 8px;
+  align-items: center;
+}
+
+.segmented-label {
+  padding: 0 8px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.unit-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.unit-input input {
+  text-align: right;
+}
+
+.unit-input > span {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-weight: normal;
+  min-width: 1.5em;
+}
+
+.sub-block {
+  border-top: 1px dashed var(--color-border);
+  padding-top: 12px;
+}
+
+.sub-block h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.calc-line {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.calc-line strong {
+  color: var(--color-text);
+}
+
+.other-row > .field:first-child {
+  flex: 1 1 180px;
+}
+
+.other-row > .field:last-child {
+  flex: 2 1 220px;
 }
 
 @media (max-width: 800px) {

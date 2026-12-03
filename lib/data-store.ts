@@ -11,6 +11,7 @@ import {
   DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
 } from "./dummy-data";
+import { normalizeResale } from "./sales";
 import type { ContactLog, Customer, Deal, DealDocument, ResaleProfit, SaleItem, Staff } from "./types";
 
 export interface DataStore {
@@ -92,6 +93,10 @@ class LocalStorageDataStore implements DataStore {
     }
     // 新しく増えたデータの種類が保存データにない場合は、ダミーデータで補う
     this.memory = data ? { ...dummyData(), ...data } : dummyData();
+    // 以前の形で保存された収支を今の形に直す
+    this.memory.resaleProfits = this.memory.resaleProfits.map((r) =>
+      normalizeResale(r as ResaleProfit & Record<string, unknown>),
+    );
     return this.memory;
   }
 

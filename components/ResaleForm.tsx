@@ -4,37 +4,52 @@ import { useEffect, useState } from "react";
 import ShareEditor, { useShareRows } from "@/components/ShareEditor";
 import { getDataStore } from "@/lib/data-store";
 import { formatYen, today } from "@/lib/format";
-import { parseYen } from "@/lib/helpers";
+import { normalizeForSearch, parseYen } from "@/lib/helpers";
 import { calcResale, contractStageDate } from "@/lib/sales";
-import type { Deal, ResaleProfit, Staff } from "@/lib/types";
+import type { Deal, OtherCost, ResaleProfit, Staff } from "@/lib/types";
 
-type NumKey =
+/** 円や月数（整数）で入れる欄 */
+type IntKey =
   | "salePrice"
   | "purchasePrice"
   | "landValue"
   | "buildingValue"
   | "renovationCost"
   | "brokerageFeePurchase"
-  | "brokerageFeeSale"
   | "registrationCost"
-  | "registrationTax"
-  | "otherCost";
+  | "acquisitionTax"
+  | "loanAmount"
+  | "loanMonths"
+  | "managementFeeMonthly"
+  | "managementMonths"
+  | "propertyTaxAnnual"
+  | "propertyTaxMonths"
+  | "brokerageFeeSale";
 
-const PRICE_FIELDS: [NumKey, string, string][] = [
-  ["salePrice", "売却価格（総額・税込）", "買主様に売った価格"],
-  ["purchasePrice", "仕入価格（総額・税込）", "仕入れた価格"],
-];
-const VALUE_FIELDS: [NumKey, string][] = [
-  ["landValue", "土地の評価額"],
-  ["buildingValue", "建物の評価額"],
-];
-const COST_FIELDS: [NumKey, string][] = [
-  ["renovationCost", "リフォーム費用（税抜）"],
-  ["brokerageFeePurchase", "仲介手数料・仕入時（税抜）"],
-  ["brokerageFeeSale", "仲介手数料・売却時（税抜）"],
-  ["registrationCost", "登記費用（税抜）"],
-  ["registrationTax", "登録免許税（非課税）"],
-  ["otherCost", "その他費用（税抜）"],
+const LABELS: Record<IntKey, string> = {
+  salePrice: "売却価格（総額・税込）",
+  purchasePrice: "仕入価格（総額・税込）",
+  landValue: "土地の評価額",
+  buildingValue: "建物の評価額",
+  renovationCost: "リフォーム費用（税抜）",
+  brokerageFeePurchase: "仲介手数料・仕入時（税抜）",
+  registrationCost: "登記費用（登録免許税を含む）",
+  acquisitionTax: "不動産取得税",
+  loanAmount: "借入金額",
+  loanMonths: "借入期間（月）",
+  managementFeeMonthly: "管理費・修繕積立金（月額）",
+  managementMonths: "負担月数（管理費）",
+  propertyTaxAnnual: "固定資産税・都市計画税（年税額）",
+  propertyTaxMonths: "負担月数（固定資産税）",
+  brokerageFeeSale: "仲介手数料・再販時（税抜）",
+};
+const INT_KEYS = Object.keys(LABELS) as IntKey[];
+const MONTH_KEYS: IntKey[] = ["loanMonths", "managementMonths", "propertyTaxMonths"];
+
+const EMPTY_OTHERS: OtherCost[] = [
+  { amount: null, memo: "" },
+  { amount: null, memo: "" },
+  { amount: null, memo: "" },
 ];
 
 function emptyProfit(deal: Deal): ResaleProfit {
@@ -46,11 +61,17 @@ function emptyProfit(deal: Deal): ResaleProfit {
     buildingValue: null,
     renovationCost: null,
     brokerageFeePurchase: null,
-    brokerageFeeSale: null,
     registrationCost: null,
-    registrationTax: null,
-    otherCost: null,
-    otherCostMemo: "",
+    acquisitionTax: null,
+    loanAmount: null,
+    interestRate: null,
+    loanMonths: null,
+    managementFeeMonthly: null,
+    managementMonths: null,
+    propertyTaxAnnual: null,
+    propertyTaxMonths: null,
+    brokerageFeeSale: null,
+    otherCosts: EMPTY_OTHERS,
     contractDate: contractStageDate(deal),
     paymentDate: null,
     shares: [{ staffId: deal.staffId, amount: 0 }],
@@ -60,6 +81,16 @@ function emptyProfit(deal: Deal): ResaleProfit {
 }
 
 const toText = (n: number | null) => (n === null ? "" : n.toLocaleString("ja-JP"));
+
+/** 年利の入力（"2.5"、"２．５％" など）を数にする。空なら null、数でなければ NaN */
+function parseRate(text: string): number | null {
+  const t = normalizeForSearch(text).replace(/[%％]/g, "").replace(/．/g, ".");
+  if (t === "") return null;
+  if (!/^\d+(\.\d+)?$/.test(t)) return NaN;
+  return Number(t);
+}
+
+const valid = (v: number | null) => (typeof v === "number" && !Number.isNaN(v) ? v : null);
 
 export default function ResaleForm({
   deal,
@@ -73,12 +104,18 @@ export default function ResaleForm({
   onSaved: () => void;
 }) {
   const start = initial ?? emptyProfit(deal);
-  const [texts, setTexts] = useState<Record<NumKey, string>>(() => {
-    const t = {} as Record<NumKey, string>;
-    for (const [k] of [...PRICE_FIELDS, ...VALUE_FIELDS, ...COST_FIELDS]) t[k] = toText(start[k]);
+  const [texts, setTexts] = useState<Record<IntKey, string>>(() => {
+    const t = {} as Record<IntKey, string>;
+    for (const k of INT_KEYS) t[k] = MONTH_KEYS.includes(k) ? (start[k] === null ? "" : String(start[k])) : toText(start[k]);
     return t;
   });
-  const [otherCostMemo, setOtherCostMemo] = useState(start.otherCostMemo);
+  const [rateText, setRateText] = useState(start.interestRate === null ? "" : String(start.interestRate));
+  const [others, setOthers] = useState(
+    (start.otherCosts.length ? start.otherCosts : EMPTY_OTHERS).map((o) => ({
+      amountText: toText(o.amount),
+      memo: o.memo,
+    })),
+  );
   const [contractDate, setContractDate] = useState(start.contractDate ?? "");
   const [paymentDate, setPaymentDate] = useState(start.paymentDate ?? "");
   const shares = useShareRows(start.shares, Boolean(initial));
@@ -86,17 +123,25 @@ export default function ResaleForm({
   const [message, setMessage] = useState("");
 
   // 入力中の値で収支を計算する
-  const values = {} as Record<NumKey, number | null>;
+  const values = {} as Record<IntKey, number | null>;
   const invalid: string[] = [];
-  for (const [k, label] of [...PRICE_FIELDS, ...VALUE_FIELDS, ...COST_FIELDS]) {
+  for (const k of INT_KEYS) {
     const v = parseYen(texts[k]);
-    if (typeof v === "number" && Number.isNaN(v)) invalid.push(label);
-    values[k] = typeof v === "number" && !Number.isNaN(v) ? v : null;
+    if (typeof v === "number" && Number.isNaN(v)) invalid.push(LABELS[k]);
+    values[k] = valid(v);
   }
+  const rate = parseRate(rateText);
+  if (typeof rate === "number" && Number.isNaN(rate)) invalid.push("年利（%）");
+  const otherValues = others.map((o, i) => {
+    const v = parseYen(o.amountText);
+    if (typeof v === "number" && Number.isNaN(v)) invalid.push(`その他費用${"①②③"[i]}`);
+    return { amount: valid(v), memo: o.memo.trim() };
+  });
   const draft: ResaleProfit = {
     ...start,
     ...values,
-    otherCostMemo: otherCostMemo.trim(),
+    interestRate: valid(rate),
+    otherCosts: otherValues,
     contractDate: contractDate || null,
     paymentDate: paymentDate || null,
   };
@@ -109,9 +154,23 @@ export default function ResaleForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.grossProfit, singleShare]);
 
-  function set(k: NumKey, v: string) {
-    setTexts((prev) => ({ ...prev, [k]: v }));
+  function set(k: IntKey, v: string) {
     setMessage("");
+    setTexts((prev) => {
+      const next = { ...prev, [k]: v };
+      // 借入期間を変えたら、負担月数も（まだ手で変えていなければ）同じ月数にする
+      if (k === "loanMonths") {
+        for (const m of ["managementMonths", "propertyTaxMonths"] as IntKey[]) {
+          if (prev[m] === "" || prev[m] === prev.loanMonths) next[m] = v;
+        }
+      }
+      return next;
+    });
+  }
+
+  function setOther(i: number, patch: Partial<{ amountText: string; memo: string }>) {
+    setMessage("");
+    setOthers((prev) => prev.map((o, j) => (j === i ? { ...o, ...patch } : o)));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -123,7 +182,10 @@ export default function ResaleForm({
       errs.push("土地の評価額も入れてください（建物との割合で消費税を計算します）。");
     errs.push(...shares.validate(r.grossProfit));
     setErrors(errs);
-    if (errs.length > 0) return;
+    if (errs.length > 0) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     const now = today();
     await getDataStore().saveResaleProfit({
       ...draft,
@@ -135,12 +197,16 @@ export default function ResaleForm({
     onSaved();
   }
 
-  function numField([k, label, hint]: [NumKey, string, string?]) {
+  function field(k: IntKey, hint?: string) {
     const v = parseYen(texts[k]);
+    const isMonth = MONTH_KEYS.includes(k);
     return (
       <label key={k} className="field">
-        <span>{label}</span>
-        <input inputMode="numeric" value={texts[k]} onChange={(e) => set(k, e.target.value)} placeholder="0" />
+        <span>{LABELS[k]}</span>
+        <div className="unit-input">
+          <input inputMode="numeric" value={texts[k]} onChange={(e) => set(k, e.target.value)} placeholder="0" />
+          <span>{isMonth ? "か月" : "円"}</span>
+        </div>
         {typeof v === "number" && Number.isNaN(v) ? (
           <span className="small text-danger">数字で入れてください</span>
         ) : (
@@ -151,6 +217,7 @@ export default function ResaleForm({
   }
 
   const noTaxBasis = values.landValue === null || values.buildingValue === null;
+  const pct = (v: number) => (r.saleExTax > 0 ? `${((v / r.saleExTax) * 100).toFixed(1)}%` : "―");
 
   return (
     <form className="resale" onSubmit={handleSubmit} noValidate>
@@ -166,9 +233,15 @@ export default function ResaleForm({
         <div className="stack">
           <div className="card form">
             <h2>価格</h2>
-            <div className="form-row">{PRICE_FIELDS.map(numField)}</div>
+            <div className="form-row">
+              {field("salePrice", "買主様に売った価格")}
+              {field("purchasePrice", "仕入れた価格")}
+            </div>
             <h2>評価額（消費税の計算に使います）</h2>
-            <div className="form-row">{VALUE_FIELDS.map((f) => numField(f))}</div>
+            <div className="form-row">
+              {field("landValue")}
+              {field("buildingValue")}
+            </div>
             <p className="small muted">
               固定資産税評価額を入れてください。建物の割合
               {r.buildingRatio !== null ? `：${(r.buildingRatio * 100).toFixed(1)}%` : "：―"}
@@ -177,16 +250,107 @@ export default function ResaleForm({
           </div>
 
           <div className="card form">
-            <h2>費用</h2>
-            <div className="form-row cost-grid">{COST_FIELDS.map((f) => numField(f))}</div>
-            <label className="field">
-              <span>その他費用の内訳メモ</span>
-              <input
-                value={otherCostMemo}
-                onChange={(e) => setOtherCostMemo(e.target.value)}
-                placeholder="例：不動産取得税、固定資産税の精算金"
-              />
-            </label>
+            <h2>売上総利益の計算に使う費用</h2>
+            <div className="form-row cost-grid">
+              {field("renovationCost")}
+              {field("brokerageFeePurchase")}
+              {field("registrationCost", "司法書士報酬と登録免許税の合計")}
+              {field("acquisitionTax")}
+            </div>
+          </div>
+
+          <div className="card form">
+            <h2>売上総利益から引く費用</h2>
+
+            <div className="sub-block">
+              <h3>借入金の利息（短期借入）</h3>
+              <div className="form-row cost-grid">
+                {field("loanAmount")}
+                <label className="field">
+                  <span>年利（%）</span>
+                  <div className="unit-input">
+                    <input
+                      inputMode="decimal"
+                      value={rateText}
+                      onChange={(e) => {
+                        setRateText(e.target.value);
+                        setMessage("");
+                      }}
+                      placeholder="例：2.5"
+                    />
+                    <span>%</span>
+                  </div>
+                  {typeof rate === "number" && Number.isNaN(rate) && (
+                    <span className="small text-danger">数字で入れてください</span>
+                  )}
+                </label>
+                {field("loanMonths")}
+              </div>
+              <p className="calc-line">
+                利息 ＝ 借入金額 × 年利 × 借入期間 ÷ 12 ＝ <strong>{formatYen(r.interest)}</strong>
+              </p>
+            </div>
+
+            <div className="sub-block">
+              <h3>管理費・修繕積立金</h3>
+              <div className="form-row cost-grid">
+                {field("managementFeeMonthly")}
+                {field("managementMonths", "最初は借入期間と同じ月数が入ります")}
+              </div>
+              <p className="calc-line">
+                負担額 ＝ 月額 × 負担月数 ＝ <strong>{formatYen(r.managementCost)}</strong>
+              </p>
+            </div>
+
+            <div className="sub-block">
+              <h3>固定資産税・都市計画税</h3>
+              <div className="form-row cost-grid">
+                {field("propertyTaxAnnual")}
+                {field("propertyTaxMonths", "最初は借入期間と同じ月数が入ります")}
+              </div>
+              <p className="calc-line">
+                負担額 ＝ 年税額 × 負担月数 ÷ 12 ＝ <strong>{formatYen(r.propertyTax)}</strong>
+              </p>
+            </div>
+
+            <div className="sub-block">
+              <h3>仲介手数料（再販時）</h3>
+              <div className="form-row cost-grid">{field("brokerageFeeSale", "他社に支払った分。なければ0")}</div>
+            </div>
+
+            <div className="sub-block">
+              <h3>その他費用</h3>
+              {others.map((o, i) => {
+                const v = parseYen(o.amountText);
+                return (
+                  <div key={i} className="form-row other-row">
+                    <label className="field">
+                      <span>その他費用{"①②③"[i]}</span>
+                      <div className="unit-input">
+                        <input
+                          inputMode="numeric"
+                          value={o.amountText}
+                          onChange={(e) => setOther(i, { amountText: e.target.value })}
+                          placeholder="0"
+                        />
+                        <span>円</span>
+                      </div>
+                      {typeof v === "number" && Number.isNaN(v) && (
+                        <span className="small text-danger">数字で入れてください</span>
+                      )}
+                    </label>
+                    <label className="field">
+                      <span>備考{"①②③"[i]}</span>
+                      <input
+                        value={o.memo}
+                        onChange={(e) => setOther(i, { memo: e.target.value })}
+                        placeholder="例：販売図面・広告費"
+                      />
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="card form">
@@ -225,28 +389,71 @@ export default function ResaleForm({
                 <td>{formatYen(r.saleExTax)}</td>
               </tr>
               <tr>
-                <th>仕入価格（税込）</th>
-                <td>{formatYen(values.purchasePrice ?? 0)}</td>
-              </tr>
-              <tr className="sub">
-                <th>うち仕入時の消費税</th>
-                <td>{formatYen(r.purchaseTax)}</td>
-              </tr>
-              <tr>
                 <th>仕入価格（税抜）</th>
                 <td>− {formatYen(r.purchaseExTax)}</td>
               </tr>
+              <tr className="sub">
+                <th>仕入価格（税込）／うち消費税</th>
+                <td>
+                  {formatYen(values.purchasePrice ?? 0)}／{formatYen(r.purchaseTax)}
+                </td>
+              </tr>
               <tr>
-                <th>費用の合計</th>
-                <td>− {formatYen(r.costs)}</td>
+                <th>リフォーム費用</th>
+                <td>− {formatYen(values.renovationCost ?? 0)}</td>
+              </tr>
+              <tr>
+                <th>仲介手数料（仕入時）</th>
+                <td>− {formatYen(values.brokerageFeePurchase ?? 0)}</td>
+              </tr>
+              <tr>
+                <th>登記費用</th>
+                <td>− {formatYen(values.registrationCost ?? 0)}</td>
+              </tr>
+              <tr>
+                <th>不動産取得税</th>
+                <td>− {formatYen(values.acquisitionTax ?? 0)}</td>
               </tr>
               <tr className={r.grossProfit < 0 ? "total negative" : "total"}>
                 <th>売上総利益</th>
                 <td>{formatYen(r.grossProfit)}</td>
               </tr>
               <tr className="sub">
-                <th>利益率（売上に対して）</th>
-                <td>{r.saleExTax > 0 ? `${((r.grossProfit / r.saleExTax) * 100).toFixed(1)}%` : "―"}</td>
+                <th>売上総利益率</th>
+                <td>{pct(r.grossProfit)}</td>
+              </tr>
+              <tr>
+                <th>借入金の利息</th>
+                <td>− {formatYen(r.interest)}</td>
+              </tr>
+              <tr>
+                <th>管理費・修繕積立金</th>
+                <td>− {formatYen(r.managementCost)}</td>
+              </tr>
+              <tr>
+                <th>固定資産税・都市計画税</th>
+                <td>− {formatYen(r.propertyTax)}</td>
+              </tr>
+              <tr>
+                <th>仲介手数料（再販時）</th>
+                <td>− {formatYen(values.brokerageFeeSale ?? 0)}</td>
+              </tr>
+              {otherValues.map((o, i) => (
+                <tr key={i}>
+                  <th>
+                    その他費用{"①②③"[i]}
+                    {o.memo && <span className="small muted">（{o.memo}）</span>}
+                  </th>
+                  <td>− {formatYen(o.amount ?? 0)}</td>
+                </tr>
+              ))}
+              <tr className={r.ordinaryProfit < 0 ? "total negative" : "total"}>
+                <th>経常利益</th>
+                <td>{formatYen(r.ordinaryProfit)}</td>
+              </tr>
+              <tr className="sub">
+                <th>経常利益率</th>
+                <td>{pct(r.ordinaryProfit)}</td>
               </tr>
               <tr className="sub">
                 <th>納める消費税の目安（売却時 − 仕入時）</th>
@@ -256,6 +463,7 @@ export default function ResaleForm({
           </table>
 
           <ShareEditor state={shares} amount={r.grossProfit} staff={staff} label="売上総利益の按分" />
+          <p className="small muted">※経常利益で集計するときも、この按分の割合で分けます。</p>
 
           {message && <p className="share-ok">{message}</p>}
           <div className="form-actions">
