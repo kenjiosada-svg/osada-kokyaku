@@ -7,13 +7,23 @@ import {
   DUMMY_CUSTOMERS,
   DUMMY_DEAL_DOCUMENTS,
   DUMMY_DEALS,
+  DUMMY_LISTINGS,
   DUMMY_RESALE_PROFITS,
   DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
 } from "./dummy-data";
 import { migrateDeal } from "./migrate";
 import { normalizeResale } from "./sales";
-import type { ContactLog, Customer, Deal, DealDocument, ResaleProfit, SaleItem, Staff } from "./types";
+import type {
+  ContactLog,
+  Customer,
+  Deal,
+  DealDocument,
+  Listing,
+  ResaleProfit,
+  SaleItem,
+  Staff,
+} from "./types";
 
 export interface DataStore {
   listStaff(): Promise<Staff[]>;
@@ -44,6 +54,11 @@ export interface DataStore {
   listResaleProfits(dealId?: string): Promise<ResaleProfit[]>;
   saveResaleProfit(profit: ResaleProfit): Promise<ResaleProfit>;
 
+  listListings(): Promise<Listing[]>;
+  getListing(id: string): Promise<Listing | null>;
+  saveListing(listing: Listing): Promise<Listing>;
+  deleteListing(id: string): Promise<void>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -65,6 +80,7 @@ interface StoredData {
   dealDocuments: DealDocument[];
   saleItems: SaleItem[];
   resaleProfits: ResaleProfit[];
+  listings: Listing[];
 }
 
 function dummyData(): StoredData {
@@ -77,6 +93,7 @@ function dummyData(): StoredData {
     dealDocuments: DUMMY_DEAL_DOCUMENTS,
     saleItems: DUMMY_SALE_ITEMS,
     resaleProfits: DUMMY_RESALE_PROFITS,
+    listings: DUMMY_LISTINGS,
   });
 }
 
@@ -190,6 +207,22 @@ class LocalStorageDataStore implements DataStore {
   }
   async saveResaleProfit(profit: ResaleProfit) {
     return this.upsert(this.load().resaleProfits, profit, (r) => r.dealId === profit.dealId);
+  }
+
+  async listListings() {
+    return structuredClone(this.load().listings);
+  }
+  async getListing(id: string) {
+    const l = this.load().listings.find((x) => x.id === id);
+    return l ? structuredClone(l) : null;
+  }
+  async saveListing(listing: Listing) {
+    return this.upsert(this.load().listings, listing, (l) => l.id === listing.id);
+  }
+  async deleteListing(id: string) {
+    const data = this.load();
+    data.listings = data.listings.filter((l) => l.id !== id);
+    this.save();
   }
 
   async resetToDummy() {

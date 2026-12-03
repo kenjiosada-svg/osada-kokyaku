@@ -3,7 +3,9 @@ import type {
   DealStatus,
   DealType,
   InquiryType,
+  ListingStatus,
   Media,
+  MediationType,
   Position,
   PropertyType,
   Rank,
@@ -106,3 +108,9 @@ export const SALE_CATEGORIES: Record<DealType, SaleCategory[]> = {
   リフォーム: ["報酬・売上", "その他"],
   その他: ["報酬・売上", "その他"],
 };
+
+/** 物件ボード：媒介種別（この順で並べ替える） */
+export const MEDIATION_TYPES: MediationType[] = ["未", "一般", "専任", "専属", "売主"];
+
+/** 物件ボード：状況（この順で並べ替える） */
+export const LISTING_STATUSES: ListingStatus[] = ["紹介可", "紹介不可", "申込あり", "契約予定", "契約済", "終了"];

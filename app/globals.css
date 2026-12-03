@@ -1220,3 +1220,96 @@ h2 .doc-chip {
     font-size: 0.9rem;
   }
 }
+
+/* 物件ボード */
+.listing-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.listing-count {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.listing-count strong {
+  font-size: 1.1rem;
+}
+.listing-count.active {
+  outline: 2px solid var(--color-primary);
+}
+.st-ok { border-left-color: #1e7e34; }
+.st-ng { border-left-color: #9aa3b2; }
+.st-apply { border-left-color: #d97706; }
+.st-plan { border-left-color: #c2410c; }
+.st-done { border-left-color: #1b2f5e; }
+.st-end { border-left-color: #cfd4dc; }
+
+.listing-sortbar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.listing-table th,
+.listing-table td {
+  padding: 8px 8px;
+  font-size: 0.9rem;
+}
+.listing-table td.nowrap {
+  white-space: nowrap;
+}
+.listing-table .listing-memo {
+  min-width: 12em;
+  max-width: 22em;
+  white-space: pre-wrap;
+}
+.listing-table tr.listing-closed td {
+  background: #f6f7f9;
+  color: var(--color-muted);
+}
+.listing-table .status-select {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  min-height: 36px;
+  min-width: 7.5em;
+}
+.badge.med-未 { background: #eceff3; color: #555; }
+.badge.med-一般 { background: #e6f0fb; color: #1d4f91; }
+.badge.med-専任 { background: #e3f4e8; color: #1e6b33; }
+.badge.med-専属 { background: #fdf0d8; color: #8a5300; }
+.badge.med-売主 { background: #1b2f5e; color: #fff; }
+
+@media (max-width: 800px) {
+  .listing-sortbar {
+    display: flex;
+  }
+  .table-scroll {
+    overflow-x: visible;
+  }
+  .listing-table .listing-memo {
+    max-width: none;
+  }
+  .listing-table td.nowrap {
+    white-space: normal;
+  }
+}
+.listing-table .badge { margin-left: 0; white-space: nowrap; }

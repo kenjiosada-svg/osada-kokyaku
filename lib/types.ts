@@ -232,6 +232,33 @@ export interface ResaleProfit {
   updatedAt: DateString;
 }
 
+/** 物件ボードの媒介種別 */
+export type MediationType = "未" | "一般" | "専任" | "専属" | "売主";
+
+/** 物件ボードの状況 */
+export type ListingStatus = "紹介可" | "紹介不可" | "申込あり" | "契約予定" | "契約済" | "終了";
+
+/** 物件ボードの物件（1物件1行） */
+export interface Listing {
+  id: string;
+  name: string;
+  /** 金額（円の整数） */
+  price: number | null;
+  address: string;
+  sellerName: string;
+  /** 鍵の所在（例：当社保管、売主様、現地キーボックス） */
+  keyLocation: string;
+  mediationType: MediationType;
+  status: ListingStatus;
+  /** 媒介締結日 */
+  mediationDate: DateString | null;
+  memo: string;
+  /** 関連する案件（任意） */
+  dealId: string | null;
+  createdAt: DateString;
+  updatedAt: DateString;
+}
+
 /** 必要書類のマスタ（docs/必要書類.md の内容） */
 export interface DocumentMaster {
   id: string;
