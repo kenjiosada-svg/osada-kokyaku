@@ -9,6 +9,12 @@ export function customerName(c: Customer | null | undefined): string {
   return c.name || "（氏名未入力）";
 }
 
+/** 案件の顧客名（再販で買主が決まる前は「買主未定」） */
+export function dealCustomerName(deal: Deal, c: Customer | null | undefined): string {
+  if (!deal.customerId) return deal.type === "再販" ? "買主未定" : "（顧客未設定）";
+  return customerName(c);
+}
+
 /** 担当者IDから名前を引く */
 export function staffName(staff: Staff[], id: string | null | undefined): string {
   if (!id) return "―";

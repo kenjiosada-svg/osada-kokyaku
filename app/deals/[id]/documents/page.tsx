@@ -6,7 +6,7 @@ import { useState } from "react";
 import { getDataStore } from "@/lib/data-store";
 import { documentsForDeal } from "@/lib/documents";
 import { formatDate, today } from "@/lib/format";
-import { customerName, documentProgress, staffName } from "@/lib/helpers";
+import { dealCustomerName, documentProgress, staffName } from "@/lib/helpers";
 import { DOCUMENT_DEAL_TYPES } from "@/lib/master";
 import type { DealDocument, DocumentMaster, DocumentTiming } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
@@ -82,7 +82,7 @@ export default function DocumentsPage() {
         <div>
           <div className="deal-title">{deal.title}</div>
           <div className="small muted">
-            顧客：<Link href={`/customers/${deal.customerId}`}>{customerName(data.customer)}</Link> ／ {deal.type} ／{" "}
+            顧客：{deal.customerId ? <Link href={`/customers/${deal.customerId}`}>{dealCustomerName(deal, data.customer)}</Link> : dealCustomerName(deal, data.customer)} ／ {deal.type} ／{" "}
             {deal.propertyType ?? "物件種別未設定"} ／ {deal.position ?? "立場未設定"} ／ 段階：{deal.stage}
           </div>
         </div>

@@ -1,5 +1,5 @@
 // 必要書類の一覧（docs/必要書類.md をデータにしたもの）と、案件ごとの表示判定
-import { DOCUMENT_DEAL_TYPES } from "./master";
+import { AUTO_POSITION, DOCUMENT_DEAL_TYPES } from "./master";
 import type { Deal, DocumentMaster } from "./types";
 
 export const DOCUMENT_MASTER: DocumentMaster[] = [
@@ -52,8 +52,9 @@ export const DOCUMENT_MASTER: DocumentMaster[] = [
 /** この案件で表示する書類だけを返す */
 export function documentsForDeal(deal: Deal): DocumentMaster[] {
   if (!DOCUMENT_DEAL_TYPES.includes(deal.type)) return [];
+  const position = AUTO_POSITION[deal.type] ?? deal.position;
   return DOCUMENT_MASTER.filter((doc) => {
-    if (doc.positions && (!deal.position || !doc.positions.includes(deal.position))) {
+    if (doc.positions && (!position || !doc.positions.includes(position))) {
       return false;
     }
     if (doc.excludePropertyTypes && deal.propertyType && doc.excludePropertyTypes.includes(deal.propertyType)) {

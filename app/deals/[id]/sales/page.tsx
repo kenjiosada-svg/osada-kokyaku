@@ -7,7 +7,7 @@ import ResaleForm from "@/components/ResaleForm";
 import SaleItemForm from "@/components/SaleItemForm";
 import { getDataStore } from "@/lib/data-store";
 import { formatDate, formatYen, today } from "@/lib/format";
-import { customerName, staffName } from "@/lib/helpers";
+import { dealCustomerName, staffName } from "@/lib/helpers";
 import type { SaleItem } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
 
@@ -16,6 +16,7 @@ export default function DealSalesPage() {
   const { data, reload } = useLoad(async () => {
     const store = getDataStore();
     const deal = await store.getDeal(id);
+    const source = deal?.sourceDealId ? await store.getDeal(deal.sourceDealId) : null;
     const [customer, staff, items, resale] = await Promise.all([
       deal ? store.getCustomer(deal.customerId) : Promise.resolve(null),
       store.listStaff(),
@@ -26,7 +27,7 @@ export default function DealSalesPage() {
       (a, b) =>
         (a.contractDate ?? "9999").localeCompare(b.contractDate ?? "9999") || a.createdAt.localeCompare(b.createdAt),
     );
-    return { deal, customer, staff, items, resale: resale[0] ?? null };
+    return { deal, customer, staff, items, resale: resale[0] ?? null, source };
   }, [id]);
   // null：フォームを閉じている、"new"：追加、それ以外：編集中の明細
   const [editing, setEditing] = useState<"new" | SaleItem | null>(null);
@@ -45,7 +46,8 @@ export default function DealSalesPage() {
   const total = items.reduce((a, s) => a + s.amount, 0);
   const paid = items.filter((s) => s.paymentDate).reduce((a, s) => a + s.amount, 0);
   const unpaidCount = items.filter((s) => !s.paymentDate).length;
-  const isResale = deal.position === "自社再販";
+  const isResale = deal.type === "再販";
+  const isPurchase = deal.type === "仕入";
 
   async function toggleNoSales(checked: boolean) {
     await getDataStore().saveDeal({ ...deal!, noSales: checked, updatedAt: today() });
@@ -75,11 +77,11 @@ export default function DealSalesPage() {
         <div>
           <div className="deal-title">{deal.title}</div>
           <div className="small muted">
-            顧客：<Link href={`/customers/${deal.customerId}`}>{customerName(data.customer)}</Link> ／ {deal.type}
+            顧客：{deal.customerId ? <Link href={`/customers/${deal.customerId}`}>{dealCustomerName(deal, data.customer)}</Link> : dealCustomerName(deal, data.customer)} ／ {deal.type}
             {deal.position && ` ／ ${deal.position}`} ／ 段階：{deal.stage}（{deal.status}）
           </div>
         </div>
-        {!isResale && (
+        {!isResale && !isPurchase && (
           <div className="sale-totals">
             <div>
               売上合計（税抜）<strong>{formatYen(total)}</strong>
@@ -92,12 +94,19 @@ export default function DealSalesPage() {
         )}
       </div>
 
-      {isResale ? (
+      {isPurchase ? (
+        <div className="card">
+          <p>仕入の案件には売上はありません。</p>
+          <p className="muted">
+            再販の案件で「もとになった仕入の案件」にこの案件を選ぶと、収支計算で仕入価格・評価額を引き継げます。
+          </p>
+        </div>
+      ) : isResale ? (
         <>
           <p className="small muted">
             自社再販（KAERO売却）の案件は、売上明細の代わりに収支を入力します。売上一覧では売上総利益で数えます（経常利益・売上でも見られます）。
           </p>
-          <ResaleForm deal={deal} staff={staff} initial={data.resale} onSaved={reload} />
+          <ResaleForm deal={deal} staff={staff} initial={data.resale} source={data.source} onSaved={reload} />
         </>
       ) : (
         <>

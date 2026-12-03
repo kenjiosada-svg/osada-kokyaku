@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { getDataStore } from "@/lib/data-store";
 import { formatDate, formatYen, today } from "@/lib/format";
-import { customerName, documentProgress, staffName } from "@/lib/helpers";
+import { dealCustomerName, documentProgress, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
 import type { Deal, DealStatus, DealType } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
@@ -112,23 +112,45 @@ function Board() {
                 return (
                   <div key={d.id} className={`deal-card status-${d.status}`}>
                     {d.status !== "進行中" && <span className="badge muted-badge">{d.status}</span>}
-                    <Link href={`/customers/${d.customerId}`} className="deal-customer">
-                      {customerName(customer)}
-                    </Link>
+                    {d.customerId ? (
+                      <Link href={`/customers/${d.customerId}`} className="deal-customer">
+                        {dealCustomerName(d, customer)}
+                      </Link>
+                    ) : (
+                      <span className="deal-customer muted">{dealCustomerName(d, customer)}</span>
+                    )}
                     <Link href={`/deals/${d.id}/edit`} className="deal-title">
                       {d.title}
                     </Link>
                     {d.address && <div className="small muted">{d.address}</div>}
                     <div className="small">
                       {formatYen(d.amount)}
-                      {d.position && ` ／ ${d.position}`}
+                      {d.position && d.type !== "仕入" && d.type !== "再販" && ` ／ ${d.position}`}
+                      {d.propertyType && ` ／ ${d.propertyType}`}
                     </div>
+                    {d.type === "再販" && (
+                      <div className="resale-status">
+                        <span className={d.salesStatus === "販売中" ? "badge on-sale" : "badge muted-badge"}>
+                          {d.salesStatus ?? "販売前"}
+                        </span>
+                        {d.renovationStatus && (
+                          <span className={d.renovationStatus === "リフォーム中" ? "badge renovating" : "badge muted-badge"}>
+                            {d.renovationStatus}
+                            {d.renovationStatus === "リフォーム中" &&
+                              d.renovationDueDate &&
+                              `（完工予定 ${formatDate(d.renovationDueDate)}）`}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <div className="small muted">
                       担当：{staffName(data.staff, d.staffId)} ／ {formatDate(enteredDate(d))}〜
                     </div>
-                    <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
-                      売上
-                    </Link>
+                    {d.type !== "仕入" && (
+                      <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
+                        {d.type === "再販" ? "収支" : "売上"}
+                      </Link>
+                    )}
                     {progress && (
                       <Link
                         href={`/deals/${d.id}/documents`}

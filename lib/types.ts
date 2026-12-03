@@ -20,6 +20,8 @@ export type InquiryType =
 export type DealType =
   | "売却"
   | "購入"
+  | "仕入"
+  | "再販"
   | "賃貸"
   | "管理"
   | "コンサル"
@@ -46,6 +48,12 @@ export type Position = "元付" | "客付" | "両手" | "自社買取" | "自社
 export type DealStatus = "進行中" | "完了" | "中止";
 
 export type DocumentTiming = "契約時" | "決済時";
+
+/** 再販の販売状況 */
+export type SalesStatus = "販売前" | "販売中";
+
+/** 再販のリフォーム状況 */
+export type RenovationStatus = "リフォーム前" | "リフォーム中" | "リフォーム後";
 
 /** 担当者（社内） */
 export interface Staff {
@@ -106,13 +114,21 @@ export interface Deal {
   stage: string;
   status: DealStatus;
   staffId: string;
-  /** 売却・購入のみ */
+  /** 売却・購入・仕入・再販のみ */
   propertyType: PropertyType | null;
-  /** 売却・購入のみ */
+  /** 売却・購入は選ぶ。仕入は「自社買取」、再販は「自社再販」に自動で決まる */
   position: Position | null;
   stageHistory: StageChange[];
   /** 売上がない案件。true なら入力漏れアラートを出さない */
   noSales?: boolean;
+  /** 仕入のみ：土地・建物の評価額（再販の収支計算に引き継ぐ） */
+  landValue?: number | null;
+  buildingValue?: number | null;
+  /** 再販のみ：販売状況・リフォーム状況・完工予定日・もとになった仕入の案件 */
+  salesStatus?: SalesStatus | null;
+  renovationStatus?: RenovationStatus | null;
+  renovationDueDate?: DateString | null;
+  sourceDealId?: string | null;
   createdAt: DateString;
   updatedAt: DateString;
 }

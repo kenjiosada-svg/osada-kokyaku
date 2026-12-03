@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { getDataStore } from "@/lib/data-store";
 import { monthLabel, periodLabel, periodMonths, periodOf } from "@/lib/fiscal";
 import { formatDate, formatYen, today } from "@/lib/format";
-import { customerName, staffName } from "@/lib/helpers";
+import { dealCustomerName, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, SALE_CATEGORIES } from "@/lib/master";
 import { calcResale, splitAmount } from "@/lib/sales";
 import type { Customer, Deal, SaleShare, Staff } from "@/lib/types";
@@ -343,7 +343,7 @@ export default function SalesListPage() {
                   <td data-label="項目">{r.item.category}</td>
                   <td data-label="案件・顧客" className="cell-title">
                     <Link href={`/deals/${r.deal.id}/sales`}>{r.deal.title}</Link>
-                    <span className="muted small"> {customerName(r.customer)}</span>
+                    <span className="muted small"> {dealCustomerName(r.deal, r.customer)}</span>
                   </td>
                   <td data-label="種別">{r.deal.type}</td>
                   <td data-label="金額" className="num">
@@ -469,7 +469,7 @@ export default function SalesListPage() {
             {computed.undated.map((r) => (
               <li key={r.item.id} className="deal-row">
                 <Link href={`/deals/${r.deal.id}/sales`}>{r.deal.title}</Link>{" "}
-                <span className="small muted">{customerName(r.customer)}</span>
+                <span className="small muted">{dealCustomerName(r.deal, r.customer)}</span>
                 <div className="small">
                   {r.item.category} {formatYen(r.amount)}
                   {base === "決済" && r.item.contractDate && `（契約日 ${formatDate(r.item.contractDate)}）`}

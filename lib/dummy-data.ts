@@ -88,6 +88,12 @@ export const DUMMY_CUSTOMERS: Customer[] = [
     memo: "近隣の相場について問い合わせ。", createdAt: "2026-11-21", updatedAt: "2026-11-21",
   }),
   customer({
+    id: "cu12", name: "井上 和也", address: "神奈川県横浜市中区○○町7-1-1",
+    phone: "090-0000-0012", email: "inoue@example.com", inquiryType: "売却",
+    sellerMedia: "HOME4U", staffId: "st1", rank: "C",
+    memo: "中区のマンションを当社で買取（2026/08決済済み）。", createdAt: "2026-06-10", updatedAt: "2026-08-31",
+  }),
+  customer({
     id: "cu11", name: "松本 健太", address: "神奈川県横浜市鶴見区○○5-2-8",
     phone: "090-0000-0011", email: "matsumoto@example.com", inquiryType: "賃貸",
     buyerMedia: "SUUMO", staffId: "st2", rank: "B",
@@ -161,14 +167,20 @@ export const DUMMY_DEALS: Deal[] = [
     amount: 98000, stage: "案内", staffId: "st2", createdAt: "2026-11-01", updatedAt: "2026-11-22",
   }),
   deal({
-    id: "dl07", customerId: "cu06", type: "売却", title: "神奈川区○○ 土地 自社買取",
+    id: "dl07", customerId: "cu06", type: "仕入", title: "神奈川区○○ 土地 自社買取",
     address: "横浜市神奈川区○○1-9-2", amount: 31000000, stage: "契約", staffId: "st1",
-    propertyType: "土地", position: "自社買取", createdAt: "2026-09-28", updatedAt: "2026-11-24",
+    propertyType: "土地", position: "自社買取", landValue: 18000000, buildingValue: null,
+    createdAt: "2026-09-28", updatedAt: "2026-11-24",
   }),
   deal({
-    id: "dl08", customerId: "cu07", type: "購入", title: "中区 再販マンション（KAERO売却）",
-    address: "横浜市中区○○町7-1-1", amount: 42800000, stage: "銀行審査", staffId: "st1",
-    propertyType: "区分マンション", position: "自社再販", createdAt: "2026-10-20", updatedAt: "2026-11-26",
+    id: "dl08", customerId: "cu07", type: "再販", title: "中区 再販マンション（KAERO売却）",
+    address: "横浜市中区○○町7-1-1", amount: 42800000, stage: "申込", staffId: "st1",
+    propertyType: "区分マンション", position: "自社再販", salesStatus: "販売中", renovationStatus: "リフォーム後",
+    sourceDealId: "dl12", createdAt: "2026-10-20", updatedAt: "2026-11-26",
+    stageHistory: [
+      { stage: "販売", date: "2026-10-20", staffId: "st1" },
+      { stage: "申込", date: "2026-11-26", staffId: "st1" },
+    ],
   }),
   deal({
     id: "dl09", customerId: "cu08", type: "コンサル", title: "中区 所有地の活用相談",
@@ -189,6 +201,26 @@ export const DUMMY_DEALS: Deal[] = [
       { stage: "契約", date: "2026-10-15", staffId: "st2" },
       { stage: "鍵引渡", date: "2026-10-31", staffId: "st2" },
     ],
+  }),
+  // 中区の再販マンションの仕入（決済済み）
+  deal({
+    id: "dl12", customerId: "cu12", type: "仕入", title: "中区○○町 マンション 自社買取",
+    address: "横浜市中区○○町7-1-1", amount: 30000000, stage: "決済", status: "完了", staffId: "st1",
+    propertyType: "区分マンション", position: "自社買取", landValue: 8000000, buildingValue: 12000000,
+    createdAt: "2026-06-10", updatedAt: "2026-08-31",
+    stageHistory: [
+      { stage: "情報取得", date: "2026-06-10", staffId: "st1" },
+      { stage: "買付", date: "2026-07-01", staffId: "st1" },
+      { stage: "契約", date: "2026-07-20", staffId: "st1" },
+      { stage: "決済", date: "2026-08-31", staffId: "st1" },
+    ],
+  }),
+  // 買主が決まる前の再販（リフォーム中）
+  deal({
+    id: "dl13", customerId: "", type: "再販", title: "鶴見区○○ 戸建 再販",
+    address: "横浜市鶴見区○○4-8-2", amount: 39800000, stage: "販売", staffId: "st2",
+    propertyType: "戸建", position: "自社再販", salesStatus: "販売前", renovationStatus: "リフォーム中",
+    renovationDueDate: "2027-01-20", createdAt: "2026-11-10", updatedAt: "2026-11-28",
   }),
 ];
 

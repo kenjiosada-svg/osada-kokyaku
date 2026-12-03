@@ -755,6 +755,49 @@ h2 .doc-chip {
   font-size: 0.9rem;
 }
 
+/* 再販の販売・リフォーム状況 */
+.resale-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.resale-status .badge {
+  margin-left: 0;
+}
+
+.badge.on-sale {
+  background: #e7f4ea;
+  color: #1e6b33;
+  font-weight: bold;
+}
+
+.badge.renovating {
+  background: #fff1d6;
+  color: #8a5300;
+  font-weight: bold;
+}
+
+.source-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: #eef1f6;
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+
+.fixed-value {
+  margin: 0;
+  padding: 8px 10px;
+  min-height: 44px;
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+  color: var(--color-muted);
+}
+
 /* 売上 */
 .sale-chip {
   background: #e6ebf5;

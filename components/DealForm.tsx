@@ -6,14 +6,32 @@ import { getDataStore, newId } from "@/lib/data-store";
 import { formatYen, today } from "@/lib/format";
 import { customerName, parseYen } from "@/lib/helpers";
 import {
+  AUTO_POSITION,
   DEAL_STATUSES,
   DEAL_TYPES,
-  DOCUMENT_DEAL_TYPES,
   POSITIONS_BY_DEAL_TYPE,
+  PROPERTY_DEAL_TYPES,
   PROPERTY_TYPES,
+  RENOVATION_STATUSES,
+  SALES_STATUSES,
   STAGES,
 } from "@/lib/master";
-import type { Customer, Deal, DealStatus, DealType, Position, PropertyType, Staff } from "@/lib/types";
+import type {
+  Customer,
+  Deal,
+  DealStatus,
+  DealType,
+  Position,
+  PropertyType,
+  RenovationStatus,
+  SalesStatus,
+  Staff,
+} from "@/lib/types";
+
+const AMOUNT_HINT: Partial<Record<DealType, string>> = {
+  仕入: "仕入価格（税込）",
+  再販: "売出価格・売却価格（税込）",
+};
 
 export function emptyDeal(customerId: string, staffId: string, type: DealType = "売却"): Deal {
   return {
@@ -38,10 +56,13 @@ export default function DealForm({
   initial,
   staff,
   customers,
+  deals = [],
 }: {
   initial: Deal;
   staff: Staff[];
   customers: Customer[];
+  /** 再販の「もとになった仕入の案件」を選ぶために使う */
+  deals?: Deal[];
 }) {
   const router = useRouter();
   const [d, setD] = useState<Deal>(initial);
@@ -49,8 +70,18 @@ export default function DealForm({
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const isNew = !initial.id;
-  const needsDocs = DOCUMENT_DEAL_TYPES.includes(d.type);
+  const needsProperty = PROPERTY_DEAL_TYPES.includes(d.type);
   const positionOptions = POSITIONS_BY_DEAL_TYPE[d.type] ?? [];
+  const needsPosition = positionOptions.length > 0;
+  const isPurchase = d.type === "仕入";
+  const isResale = d.type === "再販";
+  const [landText, setLandText] = useState(initial.landValue == null ? "" : initial.landValue.toLocaleString("ja-JP"));
+  const [buildingText, setBuildingText] = useState(
+    initial.buildingValue == null ? "" : initial.buildingValue.toLocaleString("ja-JP"),
+  );
+  const landValue = parseYen(landText);
+  const buildingValue = parseYen(buildingText);
+  const purchaseDeals = deals.filter((x) => x.type === "仕入" && x.id !== d.id);
   const staffOptions = staff.filter((s) => s.active || s.id === d.staffId);
   const amount = parseYen(amountText);
 
@@ -64,19 +95,23 @@ export default function DealForm({
       type,
       stage: STAGES[type].includes(prev.stage) ? prev.stage : STAGES[type][0],
       position: prev.position && POSITIONS_BY_DEAL_TYPE[type]?.includes(prev.position) ? prev.position : null,
-      propertyType: DOCUMENT_DEAL_TYPES.includes(type) ? prev.propertyType : null,
+      propertyType: PROPERTY_DEAL_TYPES.includes(type) ? prev.propertyType : null,
     }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const errs: string[] = [];
-    if (!d.customerId) errs.push("顧客を選んでください。");
+    if (!d.customerId && !isResale) errs.push("顧客を選んでください。");
     if (!d.title.trim()) errs.push("案件名を入れてください。");
     if (Number.isNaN(amount)) errs.push("金額は数字で入れてください（例：35800000 または 35,800,000）。");
     if (!d.staffId) errs.push("担当者を選んでください。");
-    if (needsDocs && !d.propertyType) errs.push("物件種別を選んでください（必要書類の判定に使います）。");
-    if (needsDocs && !d.position) errs.push("当社の立場を選んでください（必要書類の判定に使います）。");
+    if (needsProperty && !d.propertyType) errs.push("物件種別を選んでください（必要書類の判定に使います）。");
+    if (needsPosition && !d.position) errs.push("当社の立場を選んでください（必要書類の判定に使います）。");
+    if (isPurchase && (Number.isNaN(landValue) || Number.isNaN(buildingValue)))
+      errs.push("評価額は数字で入れてください。");
+    if (isResale && d.renovationStatus === "リフォーム中" && !d.renovationDueDate)
+      errs.push("リフォーム中のときは完工予定日を入れてください。");
     setErrors(errs);
     if (errs.length > 0) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -91,15 +126,23 @@ export default function DealForm({
       title: d.title.trim(),
       address: d.address.trim(),
       amount: amount as number | null,
-      propertyType: needsDocs ? d.propertyType : null,
-      position: needsDocs ? d.position : null,
+      propertyType: needsProperty ? d.propertyType : null,
+      position: AUTO_POSITION[d.type] ?? (needsPosition ? d.position : null),
+      landValue: isPurchase ? (landValue as number | null) : null,
+      buildingValue: isPurchase ? (buildingValue as number | null) : null,
+      salesStatus: isResale ? (d.salesStatus ?? "販売前") : null,
+      renovationStatus: isResale ? (d.renovationStatus ?? null) : null,
+      renovationDueDate: isResale && d.renovationStatus === "リフォーム中" ? (d.renovationDueDate ?? null) : null,
+      sourceDealId: isResale ? (d.sourceDealId ?? null) : null,
       stageHistory: stageChanged
         ? [...d.stageHistory, { stage: d.stage, date: now, staffId: d.staffId }]
         : d.stageHistory,
       createdAt: d.createdAt || now,
       updatedAt: now,
     });
-    router.push(isNew ? `/deals?type=${encodeURIComponent(saved.type)}` : `/customers/${saved.customerId}`);
+    router.push(
+      isNew || !saved.customerId ? `/deals?type=${encodeURIComponent(saved.type)}` : `/customers/${saved.customerId}`,
+    );
   }
 
   return (
@@ -114,10 +157,16 @@ export default function DealForm({
 
       <label className="field">
         <span>
-          顧客 <span className="required">必須</span>
+          {isResale ? (
+            "顧客（買主。決まっていなければ空欄）"
+          ) : (
+            <>
+              顧客 <span className="required">必須</span>
+            </>
+          )}
         </span>
         <select value={d.customerId} onChange={(e) => set("customerId", e.target.value)}>
-          <option value="">選んでください</option>
+          <option value="">{isResale ? "買主未定" : "選んでください"}</option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
               {customerName(c)}（{c.inquiryType}）
@@ -170,13 +219,13 @@ export default function DealForm({
             inputMode="numeric"
             value={amountText}
             onChange={(e) => setAmountText(e.target.value)}
-            placeholder="査定額・価格・賃料など"
+            placeholder={AMOUNT_HINT[d.type] ?? "査定額・価格・賃料など"}
           />
           {amountText && !Number.isNaN(amount) && <span className="small muted">→ {formatYen(amount)}</span>}
         </label>
       </div>
 
-      {needsDocs && (
+      {needsProperty && (
         <div className="form-row">
           <label className="field">
             <span>
@@ -192,23 +241,100 @@ export default function DealForm({
               ))}
             </select>
           </label>
+          {needsPosition ? (
+            <label className="field">
+              <span>
+                当社の立場 <span className="required">必須</span>
+              </span>
+              <select
+                value={d.position ?? ""}
+                onChange={(e) => set("position", (e.target.value || null) as Position | null)}
+              >
+                <option value="">選んでください</option>
+                {positionOptions.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="field">
+              <span>当社の立場</span>
+              <p className="fixed-value">
+                {isPurchase ? "自社買取（KAERO購入）" : "自社再販（KAERO売却）"}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {isPurchase && (
+        <div className="form-row">
           <label className="field">
-            <span>
-              当社の立場 <span className="required">必須</span>
-            </span>
-            <select
-              value={d.position ?? ""}
-              onChange={(e) => set("position", (e.target.value || null) as Position | null)}
-            >
-              <option value="">選んでください</option>
-              {positionOptions.map((p) => (
-                <option key={p} value={p}>
-                  {p === "自社買取" ? "自社買取（KAERO購入）" : p === "自社再販" ? "自社再販（KAERO売却）" : p}
+            <span>土地の評価額</span>
+            <input inputMode="numeric" value={landText} onChange={(e) => setLandText(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>建物の評価額</span>
+            <input inputMode="numeric" value={buildingText} onChange={(e) => setBuildingText(e.target.value)} />
+            <span className="small muted">再販の収支計算（消費税）に引き継ぎます</span>
+          </label>
+        </div>
+      )}
+
+      {isResale && (
+        <>
+          <label className="field">
+            <span>もとになった仕入の案件</span>
+            <select value={d.sourceDealId ?? ""} onChange={(e) => set("sourceDealId", e.target.value || null)}>
+              <option value="">選んでいない</option>
+              {purchaseDeals.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
                 </option>
               ))}
             </select>
+            <span className="small muted">選ぶと、収支計算で仕入価格・評価額を引き継げます</span>
           </label>
-        </div>
+          <div className="form-row">
+            <label className="field">
+              <span>販売状況</span>
+              <select
+                value={d.salesStatus ?? "販売前"}
+                onChange={(e) => set("salesStatus", e.target.value as SalesStatus)}
+              >
+                {SALES_STATUSES.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>リフォーム状況</span>
+              <select
+                value={d.renovationStatus ?? ""}
+                onChange={(e) => set("renovationStatus", (e.target.value || null) as RenovationStatus | null)}
+              >
+                <option value="">なし・未定</option>
+                {RENOVATION_STATUSES.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            {d.renovationStatus === "リフォーム中" && (
+              <label className="field">
+                <span>
+                  完工予定日 <span className="required">必須</span>
+                </span>
+                <input
+                  type="date"
+                  value={d.renovationDueDate ?? ""}
+                  onChange={(e) => set("renovationDueDate", e.target.value || null)}
+                />
+              </label>
+            )}
+          </div>
+        </>
       )}
 
       <div className="form-row">

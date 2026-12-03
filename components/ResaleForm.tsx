@@ -52,13 +52,14 @@ const EMPTY_OTHERS: OtherCost[] = [
   { amount: null, memo: "" },
 ];
 
-function emptyProfit(deal: Deal): ResaleProfit {
+function emptyProfit(deal: Deal, source: Deal | null): ResaleProfit {
   return {
     dealId: deal.id,
     salePrice: deal.amount,
-    purchasePrice: null,
-    landValue: null,
-    buildingValue: null,
+    // もとになった仕入の案件があれば、仕入価格・評価額を引き継ぐ
+    purchasePrice: source?.amount ?? null,
+    landValue: source?.landValue ?? null,
+    buildingValue: source?.buildingValue ?? null,
     renovationCost: null,
     brokerageFeePurchase: null,
     registrationCost: null,
@@ -96,14 +97,17 @@ export default function ResaleForm({
   deal,
   staff,
   initial,
+  source = null,
   onSaved,
 }: {
   deal: Deal;
   staff: Staff[];
   initial: ResaleProfit | null;
+  /** もとになった仕入の案件 */
+  source?: Deal | null;
   onSaved: () => void;
 }) {
-  const start = initial ?? emptyProfit(deal);
+  const start = initial ?? emptyProfit(deal, source);
   const [texts, setTexts] = useState<Record<IntKey, string>>(() => {
     const t = {} as Record<IntKey, string>;
     for (const k of INT_KEYS) t[k] = MONTH_KEYS.includes(k) ? (start[k] === null ? "" : String(start[k])) : toText(start[k]);
@@ -166,6 +170,18 @@ export default function ResaleForm({
       }
       return next;
     });
+  }
+
+  /** 仕入の案件から仕入価格・評価額を取り込む */
+  function importFromSource() {
+    if (!source) return;
+    setMessage("");
+    setTexts((prev) => ({
+      ...prev,
+      purchasePrice: toText(source.amount),
+      landValue: toText(source.landValue ?? null),
+      buildingValue: toText(source.buildingValue ?? null),
+    }));
   }
 
   function setOther(i: number, patch: Partial<{ amountText: string; memo: string }>) {
@@ -233,6 +249,18 @@ export default function ResaleForm({
         <div className="stack">
           <div className="card form">
             <h2>価格</h2>
+            {source ? (
+              <div className="source-box small">
+                もとになった仕入の案件：<strong>{source.title}</strong>（仕入価格 {formatYen(source.amount)}）
+                <button type="button" className="button secondary small" onClick={importFromSource}>
+                  仕入価格・評価額を取り込む
+                </button>
+              </div>
+            ) : (
+              <p className="small muted">
+                案件の編集画面で「もとになった仕入の案件」を選ぶと、仕入価格・評価額を取り込めます。
+              </p>
+            )}
             <div className="form-row">
               {field("salePrice", "買主様に売った価格")}
               {field("purchasePrice", "仕入れた価格")}

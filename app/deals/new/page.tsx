@@ -15,8 +15,12 @@ function NewDeal() {
   const typeParam = params.get("type") as DealType | null;
   const { data } = useLoad(async () => {
     const store = getDataStore();
-    const [staff, customers] = await Promise.all([store.listStaff(), store.listCustomers()]);
-    return { staff, customers };
+    const [staff, customers, deals] = await Promise.all([
+      store.listStaff(),
+      store.listCustomers(),
+      store.listDeals(),
+    ]);
+    return { staff, customers, deals };
   }, []);
 
   if (!data) return <p className="muted">読み込み中…</p>;
@@ -27,7 +31,7 @@ function NewDeal() {
   }
   const staffId = customer?.staffId ?? data.staff.find((s) => s.active)?.id ?? "";
 
-  return <DealForm initial={emptyDeal(customer?.id ?? "", staffId, type)} staff={data.staff} customers={data.customers} />;
+  return <DealForm initial={emptyDeal(customer?.id ?? "", staffId, type)} staff={data.staff} customers={data.customers} deals={data.deals} />;
 }
 
 export default function NewDealPage() {
