@@ -1313,3 +1313,20 @@ h2 .doc-chip {
   }
 }
 .listing-table .badge { margin-left: 0; white-space: nowrap; }
+
+/* 仕入→再販の連携のお知らせ */
+.notice-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  background: #e8f3ec;
+  border: 1px solid #9fd0b0;
+  color: #1e5631;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.deal-card.just-linked {
+  outline: 3px solid #1e7e34;
+}

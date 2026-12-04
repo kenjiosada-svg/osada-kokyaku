@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getDataStore, newId } from "@/lib/data-store";
+import { linkResaleFromPurchase } from "@/lib/resale-link";
 import { formatYen, today } from "@/lib/format";
 import { customerName, parseYen } from "@/lib/helpers";
 import {
@@ -140,6 +141,11 @@ export default function DealForm({
       createdAt: d.createdAt || now,
       updatedAt: now,
     });
+    const linked = await linkResaleFromPurchase(saved);
+    if (linked) {
+      router.push(`/deals?type=${encodeURIComponent("再販")}&linked=${linked.id}`);
+      return;
+    }
     router.push(
       isNew || !saved.customerId ? `/deals?type=${encodeURIComponent(saved.type)}` : `/customers/${saved.customerId}`,
     );

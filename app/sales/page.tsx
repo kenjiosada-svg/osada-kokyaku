@@ -73,7 +73,8 @@ export default function SalesListPage() {
     if (!data) return null;
     const dealMap = new Map(data.deals.map((d) => [d.id, d]));
     // 自社再販は「売上総利益」か「売上（売却価格・税抜）」を1行にする
-    const resaleItems: ListItem[] = data.resales.map((p) => {
+    // 収支は再販の案件のものだけを数える（仕入の案件の収支は見込み）
+    const resaleItems: ListItem[] = data.resales.filter((p) => dealMap.get(p.dealId)?.type === "再販").map((p) => {
       const r = calcResale(p);
       const amount =
         resaleMode === "売上総利益" ? r.grossProfit : resaleMode === "経常利益" ? r.ordinaryProfit : r.saleExTax;
@@ -196,7 +197,7 @@ export default function SalesListPage() {
       <h1>売上一覧</h1>
 
       <div className="segmented" role="group" aria-label="計上の基準">
-        {(["決済", "契約"] as Base[]).map((b) => (
+        {(["契約", "決済"] as Base[]).map((b) => (
           <button
             key={b}
             type="button"

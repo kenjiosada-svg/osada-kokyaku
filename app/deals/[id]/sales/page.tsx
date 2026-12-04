@@ -9,6 +9,7 @@ import { getDataStore } from "@/lib/data-store";
 import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, staffName } from "@/lib/helpers";
 import type { SaleItem } from "@/lib/types";
+import { linkedResale, purchaseReachedContract } from "@/lib/resale-link";
 import { useLoad } from "@/lib/use-load";
 
 export default function DealSalesPage() {
@@ -17,17 +18,19 @@ export default function DealSalesPage() {
     const store = getDataStore();
     const deal = await store.getDeal(id);
     const source = deal?.sourceDealId ? await store.getDeal(deal.sourceDealId) : null;
-    const [customer, staff, items, resale] = await Promise.all([
+    const [customer, staff, items, resale, deals] = await Promise.all([
       deal ? store.getCustomer(deal.customerId) : Promise.resolve(null),
       store.listStaff(),
       store.listSaleItems(id),
       store.listResaleProfits(id),
+      store.listDeals(),
     ]);
     items.sort(
       (a, b) =>
         (a.contractDate ?? "9999").localeCompare(b.contractDate ?? "9999") || a.createdAt.localeCompare(b.createdAt),
     );
-    return { deal, customer, staff, items, resale: resale[0] ?? null, source };
+    const linked = deal ? linkedResale(deal, deals) : null;
+    return { deal, customer, staff, items, resale: resale[0] ?? null, source, linked };
   }, [id]);
   // null：フォームを閉じている、"new"：追加、それ以外：編集中の明細
   const [editing, setEditing] = useState<"new" | SaleItem | null>(null);
@@ -71,7 +74,7 @@ export default function DealSalesPage() {
         <Link href={`/deals?type=${encodeURIComponent(deal.type)}`}>案件ボード</Link> ＞{" "}
         <Link href={`/deals/${deal.id}/edit`}>{deal.title}</Link> ＞ 売上
       </p>
-      <h1>{isResale ? "収支計算（自社再販）" : "売上の入力"}</h1>
+      <h1>{isResale ? "収支計算（自社再販）" : isPurchase ? "収支計算（買取再販の見込み）" : "売上の入力"}</h1>
 
       <div className="card doc-summary">
         <div>
@@ -95,12 +98,26 @@ export default function DealSalesPage() {
       </div>
 
       {isPurchase ? (
-        <div className="card">
-          <p>仕入の案件には売上はありません。</p>
-          <p className="muted">
-            再販の案件で「もとになった仕入の案件」にこの案件を選ぶと、収支計算で仕入価格・評価額を引き継げます。
-          </p>
-        </div>
+        data.linked ? (
+          <div className="card">
+            <p>
+              この仕入は再販の案件「<strong>{data.linked.title}</strong>」に連携済みです。収支は再販の案件で入力・確認してください。
+            </p>
+            <Link href={`/deals/${data.linked.id}/sales`} className="button">
+              再販の収支計算を開く
+            </Link>
+          </div>
+        ) : (
+          <>
+            <p className="small muted">
+              仕入の段階で、買取再販の収支（見込み）を計算できます。売上一覧には入りません。
+              {purchaseReachedContract(deal)
+                ? "この仕入は契約以降まで進んでいます。"
+                : "仕入が「契約」まで進むと、再販タブに案件ができ、この収支がそのまま引き継がれます。"}
+            </p>
+            <ResaleForm deal={deal} staff={staff} initial={data.resale} source={deal} planning onSaved={reload} />
+          </>
+        )
       ) : isResale ? (
         <>
           <p className="small muted">

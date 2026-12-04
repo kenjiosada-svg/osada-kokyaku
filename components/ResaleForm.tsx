@@ -55,7 +55,7 @@ const EMPTY_OTHERS: OtherCost[] = [
 function emptyProfit(deal: Deal, source: Deal | null): ResaleProfit {
   return {
     dealId: deal.id,
-    salePrice: deal.amount,
+    salePrice: deal.type === "仕入" ? null : deal.amount,
     // もとになった仕入の案件があれば、仕入価格・評価額を引き継ぐ
     purchasePrice: source?.amount ?? null,
     landValue: source?.landValue ?? null,
@@ -98,6 +98,7 @@ export default function ResaleForm({
   staff,
   initial,
   source = null,
+  planning = false,
   onSaved,
 }: {
   deal: Deal;
@@ -105,6 +106,8 @@ export default function ResaleForm({
   initial: ResaleProfit | null;
   /** もとになった仕入の案件 */
   source?: Deal | null;
+  /** 仕入の案件での見込み計算（計上日を出さない） */
+  planning?: boolean;
   onSaved: () => void;
 }) {
   const start = initial ?? emptyProfit(deal, source);
@@ -251,7 +254,7 @@ export default function ResaleForm({
             <h2>価格</h2>
             {source ? (
               <div className="source-box small">
-                もとになった仕入の案件：<strong>{source.title}</strong>（仕入価格 {formatYen(source.amount)}）
+                {planning ? "この仕入の案件" : "もとになった仕入の案件"}：<strong>{source.title}</strong>（仕入価格 {formatYen(source.amount)}）
                 <button type="button" className="button secondary small" onClick={importFromSource}>
                   仕入価格・評価額を取り込む
                 </button>
@@ -262,7 +265,7 @@ export default function ResaleForm({
               </p>
             )}
             <div className="form-row">
-              {field("salePrice", "買主様に売った価格")}
+              {field("salePrice", planning ? "再販で売れる見込みの価格" : "買主様に売った価格")}
               {field("purchasePrice", "仕入れた価格")}
             </div>
             <h2>評価額（消費税の計算に使います）</h2>
@@ -381,6 +384,7 @@ export default function ResaleForm({
             </div>
           </div>
 
+          {!planning && (
           <div className="card form">
             <h2>計上日</h2>
             <div className="form-row">
@@ -395,6 +399,7 @@ export default function ResaleForm({
               </label>
             </div>
           </div>
+          )}
         </div>
 
         <div className="card resale-result">

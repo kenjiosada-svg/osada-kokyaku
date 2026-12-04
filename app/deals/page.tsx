@@ -8,6 +8,7 @@ import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, documentProgress, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
 import type { Deal, DealStatus, DealType } from "@/lib/types";
+import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
 import { useLoad } from "@/lib/use-load";
 
 function Board() {
@@ -17,6 +18,7 @@ function Board() {
   const type: DealType = typeParam && DEAL_TYPES.includes(typeParam) ? typeParam : "売却";
   const [staffId, setStaffId] = useState("");
   const [showClosed, setShowClosed] = useState(false);
+  const [notice, setNotice] = useState<{ purchase: string; resale: Deal } | null>(null);
 
   const { data, reload } = useLoad(async () => {
     const store = getDataStore();
@@ -30,6 +32,8 @@ function Board() {
   }, []);
 
   if (!data) return <p className="muted">読み込み中…</p>;
+  const linkedId = params.get("linked");
+  const linkedDeal = linkedId ? data.deals.find((d) => d.id === linkedId) : undefined;
 
   const visible = data.deals.filter(
     (d) => (!staffId || d.staffId === staffId) && (showClosed || d.status === "進行中"),
@@ -43,6 +47,8 @@ function Board() {
       next.stageHistory = [...deal.stageHistory, { stage: changes.stage, date: now, staffId: deal.staffId }];
     }
     await getDataStore().saveDeal(next);
+    const resale = await linkResaleFromPurchase(next);
+    setNotice(resale ? { purchase: next.title, resale } : null);
     reload();
   }
 
@@ -93,6 +99,23 @@ function Board() {
         </Link>
       </div>
 
+      {!notice && linkedDeal && type === "再販" && (
+        <div className="notice-box">
+          仕入の案件が契約まで進んだので、再販タブに「{linkedDeal.title}」を連携しました（販売前・リフォーム前）。
+        </div>
+      )}
+      {notice && (
+        <div className="notice-box">
+          「{notice.purchase}」が契約まで進んだので、再販タブに「{notice.resale.title}」を連携しました。
+          <Link href={`/deals?type=${encodeURIComponent("再販")}`} onClick={() => setNotice(null)}>
+            再販タブを開く
+          </Link>
+          <button type="button" className="link-button small" onClick={() => setNotice(null)}>
+            閉じる
+          </button>
+        </div>
+      )}
+
       <div className="board">
         {stages.map((stage, si) => {
           const cards = visible
@@ -110,7 +133,7 @@ function Board() {
                 const progress = DOCUMENT_DEAL_TYPES.includes(d.type) ? documentProgress(d, data.docs) : null;
                 const isLast = si === stages.length - 1;
                 return (
-                  <div key={d.id} className={`deal-card status-${d.status}`}>
+                  <div key={d.id} className={`deal-card status-${d.status}${d.id === linkedId ? " just-linked" : ""}`}>
                     {d.status !== "進行中" && <span className="badge muted-badge">{d.status}</span>}
                     {d.customerId ? (
                       <Link href={`/customers/${d.customerId}`} className="deal-customer">
@@ -146,11 +169,18 @@ function Board() {
                     <div className="small muted">
                       担当：{staffName(data.staff, d.staffId)} ／ {formatDate(enteredDate(d))}〜
                     </div>
-                    {d.type !== "仕入" && (
-                      <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
-                        {d.type === "再販" ? "収支" : "売上"}
-                      </Link>
-                    )}
+                    <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
+                      {d.type === "再販" || d.type === "仕入" ? "収支" : "売上"}
+                    </Link>
+                    {d.type === "仕入" &&
+                      (() => {
+                        const r = linkedResale(d, data.deals);
+                        return r ? (
+                          <Link href={`/deals/${r.id}/edit`} className="doc-chip ok">
+                            再販に連携済み
+                          </Link>
+                        ) : null;
+                      })()}
                     {progress && (
                       <Link
                         href={`/deals/${d.id}/documents`}
