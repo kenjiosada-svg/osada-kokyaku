@@ -8,6 +8,7 @@ import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, documentProgress, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
 import type { Deal, DealStatus, DealType } from "@/lib/types";
+import { SHEET_DEAL_TYPES, addDealToSheet, dealOnSheet } from "@/lib/listing-sheet";
 import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
 import { useLoad } from "@/lib/use-load";
 
@@ -22,13 +23,14 @@ function Board() {
 
   const { data, reload } = useLoad(async () => {
     const store = getDataStore();
-    const [deals, customers, staff, docs] = await Promise.all([
+    const [deals, customers, staff, docs, listings] = await Promise.all([
       store.listDeals(),
       store.listCustomers(),
       store.listStaff(),
       store.listDealDocuments(),
+      store.listListings(),
     ]);
-    return { deals, customers, staff, docs };
+    return { deals, customers, staff, docs, listings };
   }, []);
 
   if (!data) return <p className="muted">読み込み中…</p>;
@@ -142,9 +144,28 @@ function Board() {
                     ) : (
                       <span className="deal-customer muted">{dealCustomerName(d, customer)}</span>
                     )}
-                    <Link href={`/deals/${d.id}/edit`} className="deal-title">
-                      {d.title}
-                    </Link>
+                    <div className="deal-title-row">
+                      <Link href={`/deals/${d.id}/edit`} className="deal-title">
+                        {d.title}
+                      </Link>
+                      {SHEET_DEAL_TYPES.includes(d.type) &&
+                        (() => {
+                          const on = dealOnSheet(d, data.listings);
+                          return (
+                            <button
+                              type="button"
+                              className="sheet-add"
+                              disabled={on}
+                              onClick={async () => {
+                                await addDealToSheet(d, customer);
+                                reload();
+                              }}
+                            >
+                              {on ? "物件表に追加済み" : "物件表に追加する"}
+                            </button>
+                          );
+                        })()}
+                    </div>
                     {d.address && <div className="small muted">{d.address}</div>}
                     <div className="small">
                       {formatYen(d.amount)}

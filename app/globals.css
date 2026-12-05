@@ -1330,3 +1330,48 @@ h2 .doc-chip {
 .deal-card.just-linked {
   outline: 3px solid #1e7e34;
 }
+
+/* 物件表に追加するボタン（押した後はグレー） */
+.sheet-add {
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  padding: 3px 8px;
+  margin: 2px 0 2px 6px;
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.sheet-add:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: #fff;
+}
+.sheet-add:disabled {
+  border-color: #c9ced6;
+  background: #eceef1;
+  color: #8a919c;
+  cursor: default;
+}
+.sheet-remove {
+  margin-left: 6px;
+}
+.deal-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.deal-title-row .sheet-add {
+  margin-left: 0;
+}
+@media (max-width: 800px) {
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+}

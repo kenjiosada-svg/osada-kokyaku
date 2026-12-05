@@ -10,7 +10,7 @@ export default function NewListingPage() {
   return (
     <section>
       <p className="breadcrumb">
-        <Link href="/properties">物件ボード</Link> ＞ 新規登録
+        <Link href="/properties">案件（物件別）</Link> ＞ 新規登録
       </p>
       <h1>物件の登録</h1>
       {!deals ? <p className="muted">読み込み中…</p> : <ListingForm initial={emptyListing()} deals={deals} />}

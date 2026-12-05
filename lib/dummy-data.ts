@@ -372,7 +372,7 @@ function listing(l: Partial<Listing> & Pick<Listing, "id" | "name" | "mediationT
 
 export const DUMMY_LISTINGS: Listing[] = [
   listing({
-    id: "ls01", name: "中原区○○町 戸建", price: 52800000, address: "川崎市中原区○○町1-2-3",
+    id: "ls01", onSheet: true, name: "中原区○○町 戸建", price: 52800000, address: "川崎市中原区○○町1-2-3",
     sellerName: "山田 太郎", keyLocation: "当社保管（金庫1番）", mediationType: "専任", status: "契約予定",
     mediationDate: "2026-10-01", memo: "12/5契約予定。買主は両手。", dealId: "dl01",
   }),
@@ -382,7 +382,7 @@ export const DUMMY_LISTINGS: Listing[] = [
     memo: "査定中。媒介は買替先が決まってから。", dealId: "dl03",
   }),
   listing({
-    id: "ls03", name: "中区 再販マンション 301号室", price: 42800000, address: "横浜市中区○○町7-1-1",
+    id: "ls03", onSheet: true, name: "中区 再販マンション 301号室", price: 42800000, address: "横浜市中区○○町7-1-1",
     sellerName: "株式会社KAERO", keyLocation: "現地キーボックス（番号は社内共有）", mediationType: "売主", status: "申込あり",
     memo: "銀行の本審査中。", dealId: "dl08",
   }),
@@ -392,22 +392,22 @@ export const DUMMY_LISTINGS: Listing[] = [
     memo: "リフォーム完工予定 2027/01/20。完工後に販売開始。", dealId: "dl13",
   }),
   listing({
-    id: "ls05", name: "幸区○○ 土地 120㎡", price: 45000000, address: "川崎市幸区○○3-10",
+    id: "ls05", onSheet: true, name: "幸区○○ 土地 120㎡", price: 45000000, address: "川崎市幸区○○3-10",
     sellerName: "佐々木 恵子", keyLocation: "なし（更地）", mediationType: "一般", status: "紹介可",
     mediationDate: "2026-11-15", memo: "他社と一般媒介。建築条件なし。",
   }),
   listing({
-    id: "ls06", name: "川崎区○○ マンション 803号室", price: 28900000, address: "川崎市川崎区○○町5-5",
+    id: "ls06", onSheet: true, name: "川崎区○○ マンション 803号室", price: 28900000, address: "川崎市川崎区○○町5-5",
     sellerName: "高田 正", keyLocation: "当社保管（金庫2番）", mediationType: "専属", status: "紹介可",
     mediationDate: "2026-11-20", memo: "空室。内見いつでも可。",
   }),
   listing({
-    id: "ls07", name: "神奈川区○○ 戸建", price: 48000000, address: "横浜市神奈川区○○2-7-4",
+    id: "ls07", onSheet: true, name: "神奈川区○○ 戸建", price: 48000000, address: "横浜市神奈川区○○2-7-4",
     sellerName: "大野 明", keyLocation: "売主様（居住中）", mediationType: "専任", status: "紹介可",
     mediationDate: "2026-09-05", memo: "居住中。内見は土日のみ。",
   }),
   listing({
-    id: "ls08", name: "西区○○ マンション 210号室", price: 31500000, address: "横浜市西区○○1-1-1",
+    id: "ls08", onSheet: true, name: "西区○○ マンション 210号室", price: 31500000, address: "横浜市西区○○1-1-1",
     sellerName: "森 由紀", keyLocation: "返却済み", mediationType: "専任", status: "契約済",
     mediationDate: "2026-08-10", memo: "11/28決済済み。",
   }),

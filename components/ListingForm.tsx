@@ -21,6 +21,7 @@ export function emptyListing(): Listing {
     mediationDate: null,
     memo: "",
     dealId: null,
+    onSheet: false,
     createdAt: "",
     updatedAt: "",
   };
@@ -68,13 +69,18 @@ export default function ListingForm({ initial, deals }: { initial: Listing; deal
       createdAt: l.createdAt || now,
       updatedAt: now,
     });
-    router.push("/properties");
+    router.push(backTo());
+  }
+
+  /** 物件表から開いたときは物件表へ戻る */
+  function backTo() {
+    return new URLSearchParams(window.location.search).get("from") === "sheet" ? "/property-sheet" : "/properties";
   }
 
   async function handleDelete() {
-    if (!window.confirm(`「${l.name}」を物件ボードから削除しますか？`)) return;
+    if (!window.confirm(`「${l.name}」を案件（物件別）から削除しますか？`)) return;
     await getDataStore().deleteListing(l.id);
-    router.push("/properties");
+    router.push(backTo());
   }
 
   return (
@@ -175,6 +181,11 @@ export default function ListingForm({ initial, deals }: { initial: Listing; deal
       <label className="field">
         <span>備考</span>
         <textarea rows={3} value={l.memo} onChange={(e) => set("memo", e.target.value)} />
+      </label>
+
+      <label className="checkbox">
+        <input type="checkbox" checked={Boolean(l.onSheet)} onChange={(e) => set("onSheet", e.target.checked)} />
+        物件表に載せる（売却を正式に依頼された物件）
       </label>
 
       <label className="field">

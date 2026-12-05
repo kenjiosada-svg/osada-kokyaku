@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 const MENU = [
   { href: "/customers", label: "顧客一覧" },
   { href: "/deals", label: "案件ボード" },
-  { href: "/properties", label: "物件" },
+  { href: "/properties", label: "案件（物件別）" },
+  { href: "/property-sheet", label: "物件表" },
   { href: "/sales", label: "売上" },
   { href: "/settings/staff", label: "設定" },
 ];

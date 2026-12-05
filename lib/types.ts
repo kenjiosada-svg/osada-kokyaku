@@ -255,6 +255,8 @@ export interface Listing {
   memo: string;
   /** 関連する案件（任意） */
   dealId: string | null;
+  /** 物件表に載せる（売却を正式に依頼された物件） */
+  onSheet?: boolean;
   createdAt: DateString;
   updatedAt: DateString;
 }
