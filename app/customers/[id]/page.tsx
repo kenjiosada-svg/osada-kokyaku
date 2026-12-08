@@ -144,7 +144,7 @@ export default function CustomerDetailPage() {
                       </div>
                       {d.type === "管理" ? (
                         <div className="small muted">
-                          見込み 月額{formatYen(d.amount)}
+                          見込み 年額{formatYen(d.amount)}
                           {d.unitCount != null && `・${d.unitCount}戸`}
                         </div>
                       ) : (

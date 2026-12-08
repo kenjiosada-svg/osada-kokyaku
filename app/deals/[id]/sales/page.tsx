@@ -10,6 +10,7 @@ import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, staffName } from "@/lib/helpers";
 import type { SaleItem } from "@/lib/types";
 import { linkedResale, purchaseReachedContract } from "@/lib/resale-link";
+import { calcManagementPlan } from "@/lib/management";
 import { useLoad } from "@/lib/use-load";
 
 export default function DealSalesPage() {
@@ -52,7 +53,12 @@ export default function DealSalesPage() {
   const isResale = deal.type === "再販";
   const isPurchase = deal.type === "仕入";
   if (deal.type === "管理") {
-    const rentTotal = (deal.rooms ?? []).reduce((a, x) => a + (x.rent ?? 0), 0);
+    const plan = calcManagementPlan(
+      deal.rooms ?? [],
+      deal.managementFeeRate ?? null,
+      Boolean(deal.feeIncludesCommon),
+      deal.leasingRate ?? null,
+    );
     return (
       <section>
         <p className="breadcrumb">
@@ -63,10 +69,16 @@ export default function DealSalesPage() {
         <div className="card">
           <p>管理の案件は売上を計上しません（見込みだけ）。管理を受託した後の売上は、管理物件の月次売上で入力します。</p>
           <p>
-            売上見込み額：月額 <strong>{formatYen(deal.amount)}</strong>
-            {deal.amount !== null && `（年額 ${formatYen(deal.amount * 12)}）`} ／ 戸数：
-            {deal.unitCount ?? "―"}戸 ／ 賃料の合計：{formatYen(rentTotal)}
+            売上見込み額（年額）：<strong>{formatYen(deal.amount)}</strong> ／ 戸数：{deal.unitCount ?? "―"}戸 ／
+            賃料の合計：{formatYen(plan.rentTotal)} ／ 共益費の合計：{formatYen(plan.commonTotal)}
           </p>
+          {(deal.rooms ?? []).length > 0 && (
+            <p className="small muted">
+              内訳：管理手数料 {formatYen(plan.annualFee)}（{deal.managementFeeRate ?? 0}％）＋ 新規募集時の手数料{" "}
+              {formatYen(plan.leasingSelected)}
+              {deal.leasingRate ? `（空室率${deal.leasingRate}％）` : "（入れない）"} ＋ 更新料 {formatYen(plan.renewal)}
+            </p>
+          )}
           <Link href={`/deals/${deal.id}/edit`} className="button secondary">
             見込みを編集する
           </Link>

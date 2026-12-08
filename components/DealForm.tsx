@@ -5,7 +5,8 @@ import { useState } from "react";
 import { getDataStore, newId } from "@/lib/data-store";
 import { linkResaleFromPurchase } from "@/lib/resale-link";
 import { formatYen, today } from "@/lib/format";
-import { customerName, parseYen } from "@/lib/helpers";
+import { customerName, normalizeForSearch, parseYen } from "@/lib/helpers";
+import { LEASING_RATES, RENEWAL_RATE, calcManagementPlan } from "@/lib/management";
 import {
   AUTO_POSITION,
   DEAL_STATUSES,
@@ -34,6 +35,16 @@ const AMOUNT_HINT: Partial<Record<DealType, string>> = {
   仕入: "仕入価格（税込）",
   再販: "売出価格・売却価格（税込）",
 };
+
+type RoomRow = { roomNo: string; rentText: string; commonText: string };
+
+/** ％の入力（小数可）。空は null、数字でなければ NaN */
+function parseRate(text: string): number | null {
+  const t = normalizeForSearch(text).replace(/[%％]/g, "").trim();
+  if (t === "") return null;
+  if (!/^\d+(\.\d+)?$/.test(t)) return NaN;
+  return Number(t);
+}
 
 export function emptyDeal(customerId: string, staffId: string, type: DealType = "売却"): Deal {
   return {
@@ -87,20 +98,44 @@ export default function DealForm({
   const staffOptions = staff.filter((s) => s.active || s.id === d.staffId);
   const amount = parseYen(amountText);
 
-  // 管理の案件：戸数・各部屋の賃料
+  // 管理の案件：戸数・各部屋の賃料・共益費・管理手数料・見込みの計算
   const isManagement = d.type === "管理";
+  const yenText = (v: number | null | undefined) => (v == null ? "" : v.toLocaleString("ja-JP"));
   const [unitText, setUnitText] = useState(initial.unitCount == null ? "" : String(initial.unitCount));
-  const [roomRows, setRoomRows] = useState<{ roomNo: string; rentText: string }[]>(() =>
-    (initial.rooms ?? []).map((x) => ({ roomNo: x.roomNo, rentText: x.rent == null ? "" : x.rent.toLocaleString("ja-JP") })),
+  const [roomRows, setRoomRows] = useState<RoomRow[]>(() =>
+    (initial.rooms ?? []).map((x) => ({ roomNo: x.roomNo, rentText: yenText(x.rent), commonText: yenText(x.commonFee) })),
   );
+  const [feeRateText, setFeeRateText] = useState(initial.managementFeeRate == null ? "" : String(initial.managementFeeRate));
   const unitCount = parseYen(unitText);
   const roomRents = roomRows.map((x) => parseYen(x.rentText));
-  const rentTotal = roomRents.reduce<number>((a, v) => a + (typeof v === "number" && !Number.isNaN(v) ? v : 0), 0);
-  function setRoom(i: number, patch: Partial<{ roomNo: string; rentText: string }>) {
+  const roomCommons = roomRows.map((x) => parseYen(x.commonText));
+  const okNum = (v: number | null) => (typeof v === "number" && !Number.isNaN(v) ? v : null);
+  const feeRate = parseRate(feeRateText);
+  const roomsForCalc: Room[] = roomRows.map((x, i) => ({
+    roomNo: x.roomNo,
+    rent: okNum(roomRents[i]),
+    commonFee: okNum(roomCommons[i]),
+  }));
+  const plan = calcManagementPlan(
+    roomsForCalc,
+    okNum(feeRate),
+    Boolean(d.feeIncludesCommon),
+    d.leasingRate ?? null,
+  );
+  // 部屋を入れていれば見込みは自動計算、まだなら手で入れる
+  const autoPlan = isManagement && roomRows.length > 0;
+  function setRoom(i: number, patch: Partial<RoomRow>) {
     setRoomRows((prev) => prev.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   }
   function addRoom() {
-    setRoomRows((prev) => [...prev, { roomNo: "", rentText: prev.length ? prev[prev.length - 1].rentText : "" }]);
+    setRoomRows((prev) => {
+      const last = prev[prev.length - 1];
+      return [...prev, { roomNo: "", rentText: last?.rentText ?? "", commonText: last?.commonText ?? "" }];
+    });
+  }
+  function yenBlur(i: number, key: "rentText" | "commonText") {
+    const v = parseYen(roomRows[i][key]);
+    if (typeof v === "number" && !Number.isNaN(v)) setRoom(i, { [key]: v.toLocaleString("ja-JP") });
   }
 
   function set<K extends keyof Deal>(key: K, value: Deal[K]) {
@@ -131,6 +166,10 @@ export default function DealForm({
     if (isManagement && Number.isNaN(unitCount)) errs.push("戸数は数字で入れてください。");
     if (isManagement && roomRents.some((v) => typeof v === "number" && Number.isNaN(v)))
       errs.push("賃料は数字で入れてください。");
+    if (isManagement && roomCommons.some((v) => typeof v === "number" && Number.isNaN(v)))
+      errs.push("共益費は数字で入れてください。");
+    if (isManagement && typeof feeRate === "number" && (Number.isNaN(feeRate) || feeRate > 100))
+      errs.push("管理手数料は0〜100の数字（％）で入れてください。");
     if (isResale && d.renovationStatus === "リフォーム中" && !d.renovationDueDate)
       errs.push("リフォーム中のときは完工予定日を入れてください。");
     setErrors(errs);
@@ -146,7 +185,7 @@ export default function DealForm({
       id: d.id || newId("dl"),
       title: d.title.trim(),
       address: d.address.trim(),
-      amount: amount as number | null,
+      amount: autoPlan ? plan.total : (amount as number | null),
       propertyType: needsProperty ? d.propertyType : null,
       position: AUTO_POSITION[d.type] ?? (needsPosition ? d.position : null),
       landValue: isPurchase ? (landValue as number | null) : null,
@@ -157,10 +196,13 @@ export default function DealForm({
       sourceDealId: isResale ? (d.sourceDealId ?? null) : null,
       unitCount: isManagement ? (unitCount as number | null) : null,
       rooms: isManagement
-        ? roomRows
-            .map((x, i): Room => ({ roomNo: x.roomNo.trim(), rent: roomRents[i] as number | null }))
-            .filter((x) => x.roomNo || x.rent !== null)
+        ? roomsForCalc
+            .map((x): Room => ({ ...x, roomNo: x.roomNo.trim() }))
+            .filter((x) => x.roomNo || x.rent !== null || x.commonFee !== null)
         : [],
+      managementFeeRate: isManagement ? okNum(feeRate) : null,
+      feeIncludesCommon: isManagement ? Boolean(d.feeIncludesCommon) : false,
+      leasingRate: isManagement ? (d.leasingRate ?? null) : null,
       stageHistory: stageChanged
         ? [...d.stageHistory, { stage: d.stage, date: now, staffId: d.staffId }]
         : d.stageHistory,
@@ -245,22 +287,47 @@ export default function DealForm({
           <span>物件所在地</span>
           <input value={d.address} onChange={(e) => set("address", e.target.value)} />
         </label>
-        <label className="field">
-          <span>{isManagement ? "売上見込み額（月額・税抜）" : "金額（円）"}</span>
-          <input
-            inputMode="numeric"
-            value={amountText}
-            onChange={(e) => setAmountText(e.target.value)}
-            placeholder={isManagement ? "例：26,800" : (AMOUNT_HINT[d.type] ?? "査定額・価格・賃料など")}
-          />
-          {amountText && !Number.isNaN(amount) && (
-            <span className="small muted">
-              → {formatYen(amount)}
-              {isManagement && amount !== null && `（年額 ${formatYen(amount * 12)}）`}
-            </span>
-          )}
-          {isManagement && <span className="small muted">管理の案件は見込みだけで、売上には入りません</span>}
-        </label>
+        {isManagement ? (
+          <div className="field">
+            <label htmlFor="fee-rate">管理手数料（総賃料の○％）</label>
+            <div className="unit-input fee-rate">
+              <input
+                id="fee-rate"
+                inputMode="decimal"
+                value={feeRateText}
+                onChange={(e) => setFeeRateText(e.target.value)}
+                placeholder="例：5"
+              />
+              <span>％</span>
+            </div>
+            <label className="checkbox small">
+              <input
+                type="checkbox"
+                checked={Boolean(d.feeIncludesCommon)}
+                onChange={(e) => set("feeIncludesCommon", e.target.checked)}
+              />
+              共益費も含めて計算する
+            </label>
+            {typeof feeRate === "number" && Number.isNaN(feeRate) ? (
+              <span className="small text-danger">数字で入れてください</span>
+            ) : (
+              <span className="small muted">
+                年間の管理手数料 <strong>{formatYen(plan.annualFee)}</strong>
+              </span>
+            )}
+          </div>
+        ) : (
+          <label className="field">
+            <span>金額（円）</span>
+            <input
+              inputMode="numeric"
+              value={amountText}
+              onChange={(e) => setAmountText(e.target.value)}
+              placeholder={AMOUNT_HINT[d.type] ?? "査定額・価格・賃料など"}
+            />
+            {amountText && !Number.isNaN(amount) && <span className="small muted">→ {formatYen(amount)}</span>}
+          </label>
+        )}
       </div>
 
       {needsProperty && (
@@ -320,8 +387,17 @@ export default function DealForm({
             )}
           </label>
           <div className="field">
-            <span>各部屋の賃料</span>
-            {roomRows.length === 0 && <p className="small muted">まだ部屋はありません。</p>}
+            <span>各部屋の賃料・共益費（月額）</span>
+            {roomRows.length === 0 ? (
+              <p className="small muted">まだ部屋はありません。</p>
+            ) : (
+              <div className="room-row room-head small muted" aria-hidden="true">
+                <span>部屋</span>
+                <span>賃料</span>
+                <span>共益費</span>
+                <span />
+              </div>
+            )}
             {roomRows.map((x, i) => (
               <div key={i} className="room-row">
                 <input
@@ -335,12 +411,20 @@ export default function DealForm({
                     inputMode="numeric"
                     value={x.rentText}
                     onChange={(e) => setRoom(i, { rentText: e.target.value })}
-                    onBlur={() => {
-                      const v = parseYen(x.rentText);
-                      if (typeof v === "number" && !Number.isNaN(v)) setRoom(i, { rentText: v.toLocaleString("ja-JP") });
-                    }}
+                    onBlur={() => yenBlur(i, "rentText")}
                     placeholder="賃料"
                     aria-label={`${i + 1}行目の賃料`}
+                  />
+                  <span>円</span>
+                </div>
+                <div className="unit-input">
+                  <input
+                    inputMode="numeric"
+                    value={x.commonText}
+                    onChange={(e) => setRoom(i, { commonText: e.target.value })}
+                    onBlur={() => yenBlur(i, "commonText")}
+                    placeholder="共益費"
+                    aria-label={`${i + 1}行目の共益費`}
                   />
                   <span>円</span>
                 </div>
@@ -358,10 +442,92 @@ export default function DealForm({
                 ＋ 部屋を追加
               </button>
               <span>
-                賃料の合計 <strong>{formatYen(rentTotal)}</strong>（{roomRows.length}部屋）
+                賃料の合計 <strong>{formatYen(plan.rentTotal)}</strong> ／ 共益費の合計{" "}
+                <strong>{formatYen(plan.commonTotal)}</strong>（{roomRows.length}部屋）
               </span>
             </div>
           </div>
+        </div>
+      )}
+
+      {isManagement && (
+        <div className="plan-box">
+          <h3>売上見込み額（年額・税抜）</h3>
+          {autoPlan ? (
+            <>
+              <table className="plan-table">
+                <tbody>
+                  <tr>
+                    <th>
+                      管理手数料
+                      <div className="small muted">
+                        {formatYen(plan.feeBase)}（{d.feeIncludesCommon ? "賃料＋共益費" : "総賃料"}）× {okNum(feeRate) ?? 0}％ × 12か月
+                      </div>
+                    </th>
+                    <td className="num">{formatYen(plan.annualFee)}</td>
+                  </tr>
+                  <tr>
+                    <th>
+                      新規募集時の手数料
+                      <div className="small muted">総賃料 × 空室率 × 賃料1か月分。1つ選ぶと見込みに入ります</div>
+                      <div className="leasing-options" role="radiogroup" aria-label="新規募集時の手数料">
+                        {LEASING_RATES.map((rate) => (
+                          <label key={rate} className={d.leasingRate === rate ? "leasing-option active" : "leasing-option"}>
+                            <input
+                              type="radio"
+                              name="leasingRate"
+                              checked={d.leasingRate === rate}
+                              onChange={() => set("leasingRate", rate)}
+                            />
+                            空室率{rate}％<strong>{formatYen(plan.leasing[rate])}</strong>
+                          </label>
+                        ))}
+                        <label className={!d.leasingRate ? "leasing-option active" : "leasing-option"}>
+                          <input
+                            type="radio"
+                            name="leasingRate"
+                            checked={!d.leasingRate}
+                            onChange={() => set("leasingRate", null)}
+                          />
+                          入れない
+                        </label>
+                      </div>
+                    </th>
+                    <td className="num">{formatYen(plan.leasingSelected)}</td>
+                  </tr>
+                  <tr>
+                    <th>
+                      更新料
+                      <div className="small muted">2年に1度・賃料1か月分 → 1年あたり総賃料の{RENEWAL_RATE}％</div>
+                    </th>
+                    <td className="num">{formatYen(plan.renewal)}</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>売上見込み額（年額）</th>
+                    <td className="num">
+                      <strong>{formatYen(plan.total)}</strong>
+                      <div className="small muted">月あたり {formatYen(Math.floor(plan.total / 12))}</div>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </>
+          ) : (
+            <label className="field">
+              <span className="small muted">部屋を入れると自動で計算します。まだなら年額を直接入れてください</span>
+              <input
+                inputMode="numeric"
+                value={amountText}
+                onChange={(e) => setAmountText(e.target.value)}
+                placeholder="例：1,000,000"
+                aria-label="売上見込み額（年額）"
+              />
+              {amountText && !Number.isNaN(amount) && <span className="small muted">→ {formatYen(amount)}</span>}
+            </label>
+          )}
+          <p className="small muted">管理の案件は見込みだけで、売上には入りません。</p>
         </div>
       )}
 

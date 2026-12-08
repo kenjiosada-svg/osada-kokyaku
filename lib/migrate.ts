@@ -41,5 +41,9 @@ export function migrateDeal(deal: Deal): Deal {
       stageHistory: deal.stageHistory.map((h) => ({ ...h, stage: BUY_TO_RESALE[h.stage] ?? h.stage })),
     };
   }
+  // 管理の案件の売上見込み額は、以前は月額だった → 年額に直す
+  if (deal.type === "管理" && deal.managementFeeRate === undefined) {
+    return { ...deal, amount: deal.amount === null ? null : deal.amount * 12, managementFeeRate: null };
+  }
   return deal;
 }

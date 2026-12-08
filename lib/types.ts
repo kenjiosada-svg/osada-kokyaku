@@ -129,9 +129,15 @@ export interface Deal {
   renovationStatus?: RenovationStatus | null;
   renovationDueDate?: DateString | null;
   sourceDealId?: string | null;
-  /** 管理のみ：戸数・各部屋の賃料（売上見込み額（月額）は amount に入れる） */
+  /** 管理のみ：戸数・各部屋の賃料・共益費（売上見込み額（年額）は amount に入れる） */
   unitCount?: number | null;
   rooms?: Room[];
+  /** 管理のみ：管理手数料（総賃料の○％） */
+  managementFeeRate?: number | null;
+  /** 管理のみ：管理手数料の計算に共益費を含める */
+  feeIncludesCommon?: boolean;
+  /** 管理のみ：新規募集時の手数料を見込みに入れる割合（80・85・90％）。入れないなら null */
+  leasingRate?: 80 | 85 | 90 | null;
   createdAt: DateString;
   updatedAt: DateString;
 }
@@ -141,6 +147,8 @@ export interface Room {
   roomNo: string;
   /** 賃料（円の整数）。未定は null */
   rent: number | null;
+  /** 共益費（円の整数）。なしは null */
+  commonFee?: number | null;
 }
 
 /** 売上明細の項目 */

@@ -1414,3 +1414,115 @@ h2 .doc-chip {
   font-size: 0.85rem;
   color: var(--color-primary);
 }
+
+/* 管理の案件：見込みの計算 */
+.fee-rate {
+  max-width: 10em;
+}
+.room-row > .unit-input {
+  flex: 0 1 11em;
+}
+.room-head {
+  margin-bottom: 2px;
+}
+.room-head > span:nth-child(1) { width: 8em; flex: 0 0 auto; }
+.room-head > span:nth-child(2),
+.room-head > span:nth-child(3) { flex: 0 1 11em; }
+.plan-box {
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.plan-box h3 {
+  margin: 0 0 8px;
+}
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.plan-table th,
+.plan-table td {
+  text-align: left;
+  font-weight: normal;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+.plan-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.plan-table tfoot th,
+.plan-table tfoot td {
+  border-bottom: none;
+  font-size: 1.1rem;
+}
+.plan-table tfoot th {
+  font-weight: bold;
+}
+.leasing-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.leasing-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  min-height: 40px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.leasing-option strong {
+  margin-left: 2px;
+}
+.leasing-option.active {
+  border-color: var(--color-primary);
+  background: #e6ebf5;
+}
+@media (max-width: 800px) {
+  /* スマホ：部屋番号・賃料・共益費・外す を1行に */
+  .room-row,
+  .room-head {
+    display: grid;
+    grid-template-columns: 3.6em 1fr 1fr auto;
+    gap: 4px;
+  }
+  .room-row > input,
+  .room-head > span:nth-child(1) {
+    width: auto;
+    min-width: 0;
+  }
+  .room-row input {
+    padding-left: 6px;
+    padding-right: 6px;
+    min-width: 0;
+  }
+  .room-row > .unit-input {
+    min-width: 0;
+  }
+  .room-row > .unit-input > span {
+    display: none;
+  }
+  .nav-link {
+    font-size: 0.85rem;
+    padding: 6px 0;
+  }
+  .plan-table th,
+  .plan-table td {
+    display: block;
+    width: 100%;
+  }
+  .plan-table td.num {
+    border-bottom: 1px solid var(--color-border);
+    padding-top: 0;
+  }
+  .plan-table th {
+    border-bottom: none;
+  }
+}

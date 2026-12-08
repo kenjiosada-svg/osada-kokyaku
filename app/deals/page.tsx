@@ -169,7 +169,7 @@ function Board() {
                     {d.address && <div className="small muted">{d.address}</div>}
                     {d.type === "管理" ? (
                       <div className="mgmt-plan">
-                        見込み 月額{formatYen(d.amount)}
+                        見込み 年額{formatYen(d.amount)}
                         {d.unitCount != null && `・${d.unitCount}戸`}
                         {d.rooms && d.rooms.length > 0 &&
                           `（賃料計 ${formatYen(d.rooms.reduce((a, x) => a + (x.rent ?? 0), 0))}）`}
