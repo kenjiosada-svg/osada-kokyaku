@@ -129,8 +129,18 @@ export interface Deal {
   renovationStatus?: RenovationStatus | null;
   renovationDueDate?: DateString | null;
   sourceDealId?: string | null;
+  /** 管理のみ：戸数・各部屋の賃料（売上見込み額（月額）は amount に入れる） */
+  unitCount?: number | null;
+  rooms?: Room[];
   createdAt: DateString;
   updatedAt: DateString;
+}
+
+/** 管理の部屋（部屋番号と賃料） */
+export interface Room {
+  roomNo: string;
+  /** 賃料（円の整数）。未定は null */
+  rent: number | null;
 }
 
 /** 売上明細の項目 */

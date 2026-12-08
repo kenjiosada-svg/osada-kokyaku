@@ -40,9 +40,11 @@ export default function EditDealPage() {
       <div className="page-head">
         <h1>案件の編集</h1>
         <div className="button-row">
-          <Link href={`/deals/${deal.id}/sales`} className="button secondary">
-            {deal.type === "再販" || deal.type === "仕入" ? "収支計算" : "売上"}
-          </Link>
+          {deal.type !== "管理" && (
+            <Link href={`/deals/${deal.id}/sales`} className="button secondary">
+              {deal.type === "再販" || deal.type === "仕入" ? "収支計算" : "売上"}
+            </Link>
+          )}
           {DOCUMENT_DEAL_TYPES.includes(deal.type) && (
             <Link href={`/deals/${deal.id}/documents`} className="button secondary">
               必要書類チェック

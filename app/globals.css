@@ -1375,3 +1375,42 @@ h2 .doc-chip {
     gap: 2px;
   }
 }
+
+/* 管理の案件：戸数・各部屋の賃料 */
+.rooms-box {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #f8f9fb;
+}
+.rooms-units {
+  max-width: 220px;
+}
+.room-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.room-row > input {
+  width: 8em;
+  flex: 0 0 auto;
+}
+.room-row .unit-input {
+  flex: 0 1 14em;
+}
+.room-row .link-button {
+  white-space: nowrap;
+}
+.room-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 4px;
+}
+.mgmt-plan {
+  font-size: 0.85rem;
+  color: var(--color-primary);
+}

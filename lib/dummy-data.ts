@@ -159,7 +159,13 @@ export const DUMMY_DEALS: Deal[] = [
   }),
   deal({
     id: "dl05", customerId: "cu04", type: "管理", title: "西区 アパート管理受託",
-    address: "横浜市西区○○2-1-8", amount: 80000, stage: "打合せ", staffId: "st2",
+    address: "横浜市西区○○2-1-8", amount: 26800, stage: "打合せ", staffId: "st2",
+    unitCount: 8,
+    rooms: [
+      { roomNo: "101", rent: 65000 }, { roomNo: "102", rent: 65000 }, { roomNo: "103", rent: 66000 },
+      { roomNo: "104", rent: 68000 }, { roomNo: "201", rent: 67000 }, { roomNo: "202", rent: 67000 },
+      { roomNo: "203", rent: 68000 }, { roomNo: "204", rent: 70000 },
+    ],
     createdAt: "2026-10-12", updatedAt: "2026-11-10",
   }),
   deal({

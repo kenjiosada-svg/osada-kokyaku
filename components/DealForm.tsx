@@ -26,6 +26,7 @@ import type {
   PropertyType,
   RenovationStatus,
   SalesStatus,
+  Room,
   Staff,
 } from "@/lib/types";
 
@@ -86,6 +87,22 @@ export default function DealForm({
   const staffOptions = staff.filter((s) => s.active || s.id === d.staffId);
   const amount = parseYen(amountText);
 
+  // 管理の案件：戸数・各部屋の賃料
+  const isManagement = d.type === "管理";
+  const [unitText, setUnitText] = useState(initial.unitCount == null ? "" : String(initial.unitCount));
+  const [roomRows, setRoomRows] = useState<{ roomNo: string; rentText: string }[]>(() =>
+    (initial.rooms ?? []).map((x) => ({ roomNo: x.roomNo, rentText: x.rent == null ? "" : x.rent.toLocaleString("ja-JP") })),
+  );
+  const unitCount = parseYen(unitText);
+  const roomRents = roomRows.map((x) => parseYen(x.rentText));
+  const rentTotal = roomRents.reduce<number>((a, v) => a + (typeof v === "number" && !Number.isNaN(v) ? v : 0), 0);
+  function setRoom(i: number, patch: Partial<{ roomNo: string; rentText: string }>) {
+    setRoomRows((prev) => prev.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  }
+  function addRoom() {
+    setRoomRows((prev) => [...prev, { roomNo: "", rentText: prev.length ? prev[prev.length - 1].rentText : "" }]);
+  }
+
   function set<K extends keyof Deal>(key: K, value: Deal[K]) {
     setD((prev) => ({ ...prev, [key]: value }));
   }
@@ -111,6 +128,9 @@ export default function DealForm({
     if (needsPosition && !d.position) errs.push("当社の立場を選んでください（必要書類の判定に使います）。");
     if (isPurchase && (Number.isNaN(landValue) || Number.isNaN(buildingValue)))
       errs.push("評価額は数字で入れてください。");
+    if (isManagement && Number.isNaN(unitCount)) errs.push("戸数は数字で入れてください。");
+    if (isManagement && roomRents.some((v) => typeof v === "number" && Number.isNaN(v)))
+      errs.push("賃料は数字で入れてください。");
     if (isResale && d.renovationStatus === "リフォーム中" && !d.renovationDueDate)
       errs.push("リフォーム中のときは完工予定日を入れてください。");
     setErrors(errs);
@@ -135,6 +155,12 @@ export default function DealForm({
       renovationStatus: isResale ? (d.renovationStatus ?? null) : null,
       renovationDueDate: isResale && d.renovationStatus === "リフォーム中" ? (d.renovationDueDate ?? null) : null,
       sourceDealId: isResale ? (d.sourceDealId ?? null) : null,
+      unitCount: isManagement ? (unitCount as number | null) : null,
+      rooms: isManagement
+        ? roomRows
+            .map((x, i): Room => ({ roomNo: x.roomNo.trim(), rent: roomRents[i] as number | null }))
+            .filter((x) => x.roomNo || x.rent !== null)
+        : [],
       stageHistory: stageChanged
         ? [...d.stageHistory, { stage: d.stage, date: now, staffId: d.staffId }]
         : d.stageHistory,
@@ -220,14 +246,20 @@ export default function DealForm({
           <input value={d.address} onChange={(e) => set("address", e.target.value)} />
         </label>
         <label className="field">
-          <span>金額（円）</span>
+          <span>{isManagement ? "売上見込み額（月額・税抜）" : "金額（円）"}</span>
           <input
             inputMode="numeric"
             value={amountText}
             onChange={(e) => setAmountText(e.target.value)}
-            placeholder={AMOUNT_HINT[d.type] ?? "査定額・価格・賃料など"}
+            placeholder={isManagement ? "例：26,800" : (AMOUNT_HINT[d.type] ?? "査定額・価格・賃料など")}
           />
-          {amountText && !Number.isNaN(amount) && <span className="small muted">→ {formatYen(amount)}</span>}
+          {amountText && !Number.isNaN(amount) && (
+            <span className="small muted">
+              → {formatYen(amount)}
+              {isManagement && amount !== null && `（年額 ${formatYen(amount * 12)}）`}
+            </span>
+          )}
+          {isManagement && <span className="small muted">管理の案件は見込みだけで、売上には入りません</span>}
         </label>
       </div>
 
@@ -272,6 +304,64 @@ export default function DealForm({
               </p>
             </div>
           )}
+        </div>
+      )}
+
+      {isManagement && (
+        <div className="rooms-box">
+          <label className="field rooms-units">
+            <span>戸数</span>
+            <div className="unit-input">
+              <input inputMode="numeric" value={unitText} onChange={(e) => setUnitText(e.target.value)} placeholder="例：8" />
+              <span>戸</span>
+            </div>
+            {roomRows.length > 0 && unitCount !== null && !Number.isNaN(unitCount) && unitCount !== roomRows.length && (
+              <span className="small text-danger">下の部屋の数（{roomRows.length}部屋）と合っていません</span>
+            )}
+          </label>
+          <div className="field">
+            <span>各部屋の賃料</span>
+            {roomRows.length === 0 && <p className="small muted">まだ部屋はありません。</p>}
+            {roomRows.map((x, i) => (
+              <div key={i} className="room-row">
+                <input
+                  value={x.roomNo}
+                  onChange={(e) => setRoom(i, { roomNo: e.target.value })}
+                  placeholder="部屋番号"
+                  aria-label={`${i + 1}行目の部屋番号`}
+                />
+                <div className="unit-input">
+                  <input
+                    inputMode="numeric"
+                    value={x.rentText}
+                    onChange={(e) => setRoom(i, { rentText: e.target.value })}
+                    onBlur={() => {
+                      const v = parseYen(x.rentText);
+                      if (typeof v === "number" && !Number.isNaN(v)) setRoom(i, { rentText: v.toLocaleString("ja-JP") });
+                    }}
+                    placeholder="賃料"
+                    aria-label={`${i + 1}行目の賃料`}
+                  />
+                  <span>円</span>
+                </div>
+                <button
+                  type="button"
+                  className="link-button small"
+                  onClick={() => setRoomRows((prev) => prev.filter((_, j) => j !== i))}
+                >
+                  外す
+                </button>
+              </div>
+            ))}
+            <div className="room-foot">
+              <button type="button" className="button secondary small" onClick={addRoom}>
+                ＋ 部屋を追加
+              </button>
+              <span>
+                賃料の合計 <strong>{formatYen(rentTotal)}</strong>（{roomRows.length}部屋）
+              </span>
+            </div>
+          </div>
         </div>
       )}
 

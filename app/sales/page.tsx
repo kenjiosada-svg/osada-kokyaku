@@ -103,7 +103,8 @@ export default function SalesListPage() {
     const all: Row[] = [];
     for (const item of items) {
       const deal = dealMap.get(item.dealId);
-      if (!deal || deal.status === "中止") continue;
+      // 中止の案件と、管理の案件（見込みだけで売上は計上しない）は数えない
+      if (!deal || deal.status === "中止" || deal.type === "管理") continue;
       if (category && item.category !== category) continue;
       if (dealType && deal.type !== dealType) continue;
       let amount = item.amount;

@@ -142,11 +142,18 @@ export default function CustomerDetailPage() {
                         段階：{d.stage}（{d.status}）／ 金額：{formatYen(d.amount)} ／ 担当：
                         {staffName(staff, d.staffId)}
                       </div>
-                      <div className="small">
-                        <Link href={`/deals/${d.id}/sales`}>
-                          {d.type === "再販" || d.type === "仕入" ? "収支計算" : "売上の入力"}
-                        </Link>
-                      </div>
+                      {d.type === "管理" ? (
+                        <div className="small muted">
+                          見込み 月額{formatYen(d.amount)}
+                          {d.unitCount != null && `・${d.unitCount}戸`}
+                        </div>
+                      ) : (
+                        <div className="small">
+                          <Link href={`/deals/${d.id}/sales`}>
+                            {d.type === "再販" || d.type === "仕入" ? "収支計算" : "売上の入力"}
+                          </Link>
+                        </div>
+                      )}
                       {progress && (
                         <div className="small">
                           <Link href={`/deals/${d.id}/documents`}>必要書類</Link>：

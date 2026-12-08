@@ -167,11 +167,20 @@ function Board() {
                         })()}
                     </div>
                     {d.address && <div className="small muted">{d.address}</div>}
+                    {d.type === "管理" ? (
+                      <div className="mgmt-plan">
+                        見込み 月額{formatYen(d.amount)}
+                        {d.unitCount != null && `・${d.unitCount}戸`}
+                        {d.rooms && d.rooms.length > 0 &&
+                          `（賃料計 ${formatYen(d.rooms.reduce((a, x) => a + (x.rent ?? 0), 0))}）`}
+                      </div>
+                    ) : (
                     <div className="small">
                       {formatYen(d.amount)}
                       {d.position && d.type !== "仕入" && d.type !== "再販" && ` ／ ${d.position}`}
                       {d.propertyType && ` ／ ${d.propertyType}`}
                     </div>
+                    )}
                     {d.type === "再販" && (
                       <div className="resale-status">
                         <span className={d.salesStatus === "販売中" ? "badge on-sale" : "badge muted-badge"}>
@@ -190,9 +199,11 @@ function Board() {
                     <div className="small muted">
                       担当：{staffName(data.staff, d.staffId)} ／ {formatDate(enteredDate(d))}〜
                     </div>
-                    <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
-                      {d.type === "再販" || d.type === "仕入" ? "収支" : "売上"}
-                    </Link>
+                    {d.type !== "管理" && (
+                      <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
+                        {d.type === "再販" || d.type === "仕入" ? "収支" : "売上"}
+                      </Link>
+                    )}
                     {d.type === "仕入" &&
                       (() => {
                         const r = linkedResale(d, data.deals);
