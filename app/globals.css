@@ -1526,3 +1526,36 @@ h2 .doc-chip {
     border-bottom: none;
   }
 }
+.leasing-options .leasing-option {
+  cursor: default;
+  min-height: 0;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+}
+.plan-total-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.leasing-select {
+  margin-bottom: 0;
+}
+.leasing-select button {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+@media (max-width: 800px) {
+  .leasing-select {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  .leasing-select button {
+    padding: 6px 2px;
+    font-size: 0.8rem;
+  }
+}
+.leasing-select button { font-weight: normal; }
+.leasing-select button.active { font-weight: bold; }

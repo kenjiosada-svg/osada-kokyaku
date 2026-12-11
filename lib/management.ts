@@ -11,7 +11,7 @@ export const RENEWAL_RATE = 50;
 export interface ManagementPlan {
   rentTotal: number;
   commonTotal: number;
-  /** 管理手数料の計算のもとにする月額（賃料、または賃料＋共益費） */
+  /** 管理手数料の計算のもとにする月額（賃料＋共益費） */
   feeBase: number;
   /** 年間の管理手数料 */
   annualFee: number;
@@ -28,12 +28,12 @@ export interface ManagementPlan {
 export function calcManagementPlan(
   rooms: Room[],
   feeRate: number | null,
-  includeCommon: boolean,
   leasingRate: LeasingRate | null,
 ): ManagementPlan {
   const rentTotal = rooms.reduce((a, r) => a + (r.rent ?? 0), 0);
   const commonTotal = rooms.reduce((a, r) => a + (r.commonFee ?? 0), 0);
-  const feeBase = rentTotal + (includeCommon ? commonTotal : 0);
+  // 管理手数料は賃料と共益費の合計をもとに計算する
+  const feeBase = rentTotal + commonTotal;
   // 小数の％（例：5.5％）でも誤差で1円ずれないよう、わずかに足してから切り捨てる
   const annualFee = feeRate ? Math.floor((feeBase * feeRate * 12) / 100 + 1e-6) : 0;
   const leasing = Object.fromEntries(

@@ -134,8 +134,6 @@ export interface Deal {
   rooms?: Room[];
   /** 管理のみ：管理手数料（総賃料の○％） */
   managementFeeRate?: number | null;
-  /** 管理のみ：管理手数料の計算に共益費を含める */
-  feeIncludesCommon?: boolean;
   /** 管理のみ：新規募集時の手数料を見込みに入れる割合（80・85・90％）。入れないなら null */
   leasingRate?: 80 | 85 | 90 | null;
   createdAt: DateString;

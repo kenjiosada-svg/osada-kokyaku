@@ -56,7 +56,6 @@ export default function DealSalesPage() {
     const plan = calcManagementPlan(
       deal.rooms ?? [],
       deal.managementFeeRate ?? null,
-      Boolean(deal.feeIncludesCommon),
       deal.leasingRate ?? null,
     );
     return (

@@ -119,7 +119,6 @@ export default function DealForm({
   const plan = calcManagementPlan(
     roomsForCalc,
     okNum(feeRate),
-    Boolean(d.feeIncludesCommon),
     d.leasingRate ?? null,
   );
   // 部屋を入れていれば見込みは自動計算、まだなら手で入れる
@@ -201,7 +200,6 @@ export default function DealForm({
             .filter((x) => x.roomNo || x.rent !== null || x.commonFee !== null)
         : [],
       managementFeeRate: isManagement ? okNum(feeRate) : null,
-      feeIncludesCommon: isManagement ? Boolean(d.feeIncludesCommon) : false,
       leasingRate: isManagement ? (d.leasingRate ?? null) : null,
       stageHistory: stageChanged
         ? [...d.stageHistory, { stage: d.stage, date: now, staffId: d.staffId }]
@@ -300,14 +298,6 @@ export default function DealForm({
               />
               <span>％</span>
             </div>
-            <label className="checkbox small">
-              <input
-                type="checkbox"
-                checked={Boolean(d.feeIncludesCommon)}
-                onChange={(e) => set("feeIncludesCommon", e.target.checked)}
-              />
-              共益費も含めて計算する
-            </label>
             {typeof feeRate === "number" && Number.isNaN(feeRate) ? (
               <span className="small text-danger">数字で入れてください</span>
             ) : (
@@ -461,7 +451,8 @@ export default function DealForm({
                     <th>
                       管理手数料
                       <div className="small muted">
-                        {formatYen(plan.feeBase)}（{d.feeIncludesCommon ? "賃料＋共益費" : "総賃料"}）× {okNum(feeRate) ?? 0}％ × 12か月
+                        （賃料 {formatYen(plan.rentTotal)} ＋ 共益費 {formatYen(plan.commonTotal)}）＝{" "}
+                        {formatYen(plan.feeBase)} × {okNum(feeRate) ?? 0}％ × 12か月
                       </div>
                     </th>
                     <td className="num">{formatYen(plan.annualFee)}</td>
@@ -469,28 +460,15 @@ export default function DealForm({
                   <tr>
                     <th>
                       新規募集時の手数料
-                      <div className="small muted">総賃料 × 空室率 × 賃料1か月分。1つ選ぶと見込みに入ります</div>
-                      <div className="leasing-options" role="radiogroup" aria-label="新規募集時の手数料">
+                      <div className="small muted">
+                        総賃料 × 空室率 × 賃料1か月分（空室率は下の売上見込み額の横で選びます）
+                      </div>
+                      <div className="leasing-options">
                         {LEASING_RATES.map((rate) => (
-                          <label key={rate} className={d.leasingRate === rate ? "leasing-option active" : "leasing-option"}>
-                            <input
-                              type="radio"
-                              name="leasingRate"
-                              checked={d.leasingRate === rate}
-                              onChange={() => set("leasingRate", rate)}
-                            />
+                          <span key={rate} className={d.leasingRate === rate ? "leasing-option active" : "leasing-option"}>
                             空室率{rate}％<strong>{formatYen(plan.leasing[rate])}</strong>
-                          </label>
+                          </span>
                         ))}
-                        <label className={!d.leasingRate ? "leasing-option active" : "leasing-option"}>
-                          <input
-                            type="radio"
-                            name="leasingRate"
-                            checked={!d.leasingRate}
-                            onChange={() => set("leasingRate", null)}
-                          />
-                          入れない
-                        </label>
                       </div>
                     </th>
                     <td className="num">{formatYen(plan.leasingSelected)}</td>
@@ -505,7 +483,25 @@ export default function DealForm({
                 </tbody>
                 <tfoot>
                   <tr>
-                    <th>売上見込み額（年額）</th>
+                    <th>
+                      <div className="plan-total-head">
+                        <span>売上見込み額（年額）</span>
+                        <div className="segmented leasing-select" role="radiogroup" aria-label="空室率">
+                          {[...LEASING_RATES, null].map((rate) => (
+                            <button
+                              key={rate ?? "none"}
+                              type="button"
+                              role="radio"
+                              aria-checked={(d.leasingRate ?? null) === rate}
+                              className={(d.leasingRate ?? null) === rate ? "active" : ""}
+                              onClick={() => set("leasingRate", rate)}
+                            >
+                              {rate ? `空室率${rate}％` : "入れない"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </th>
                     <td className="num">
                       <strong>{formatYen(plan.total)}</strong>
                       <div className="small muted">月あたり {formatYen(Math.floor(plan.total / 12))}</div>

@@ -159,9 +159,9 @@ export const DUMMY_DEALS: Deal[] = [
   }),
   deal({
     id: "dl05", customerId: "cu04", type: "管理", title: "西区 アパート管理受託",
-    address: "横浜市西区○○2-1-8", amount: 1045200, stage: "打合せ", staffId: "st2",
-    // 見込み（年額）＝ 管理手数料 536,000×5％×12＝321,600 ＋ 新規募集（85％）455,600 ＋ 更新料 268,000 ＝ 1,045,200
-    unitCount: 8, managementFeeRate: 5, feeIncludesCommon: false, leasingRate: 85,
+    address: "横浜市西区○○2-1-8", amount: 1059600, stage: "打合せ", staffId: "st2",
+    // 見込み（年額）＝ 管理手数料（賃料536,000＋共益費24,000）×5％×12＝336,000 ＋ 新規募集（85％）455,600 ＋ 更新料 268,000 ＝ 1,059,600
+    unitCount: 8, managementFeeRate: 5, leasingRate: 85,
     rooms: [
       { roomNo: "101", rent: 65000, commonFee: 3000 }, { roomNo: "102", rent: 65000, commonFee: 3000 },
       { roomNo: "103", rent: 66000, commonFee: 3000 }, { roomNo: "104", rent: 68000, commonFee: 3000 },
