@@ -9,8 +9,7 @@ const MENU: { href: string; label: string; match?: string }[] = [
   { href: "/properties", label: "案件（物件別）" },
   { href: "/property-sheet", label: "物件表" },
   { href: "/sales", label: "売上" },
-  // 日報一覧（順番13）ができるまでは「日報を書く」を開く
-  { href: "/reports/new", label: "日報", match: "/reports" },
+  { href: "/reports", label: "日報" },
   { href: "/settings/staff", label: "設定" },
 ];
 

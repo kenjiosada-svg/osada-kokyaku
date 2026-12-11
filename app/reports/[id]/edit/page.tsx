@@ -27,7 +27,7 @@ function EditReport() {
     return (
       <section>
         <h1>日報が見つかりません</h1>
-        <Link href="/reports/new">日報を書く</Link>
+        <Link href="/reports">日報の一覧へ</Link>
       </section>
     );
   }
@@ -37,11 +37,16 @@ function EditReport() {
     <section>
       <div className="page-head">
         <h1>{mine ? "日報を直す" : "日報を見る"}</h1>
-        {me && (
-          <Link href="/reports/new" className="button secondary">
-            今日の日報を書く
+        <div className="button-row">
+          <Link href="/reports" className="button secondary">
+            日報の一覧へ
           </Link>
-        )}
+          {me && (
+            <Link href="/reports/new" className="button secondary">
+              今日の日報を書く
+            </Link>
+          )}
+        </div>
       </div>
       <CurrentUserPicker staff={data.staff} value={me} onChange={setMe} />
       {mine ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import CurrentUserPicker from "@/components/CurrentUserPicker";
@@ -30,7 +31,12 @@ function NewReport() {
 
   return (
     <section>
-      <h1>日報を書く</h1>
+      <div className="page-head">
+        <h1>日報を書く</h1>
+        <Link href="/reports" className="button secondary">
+          日報の一覧へ
+        </Link>
+      </div>
       <CurrentUserPicker staff={data.staff} value={me} onChange={setMe} />
       {!me ? (
         <div className="card">上の「使っている人」で、自分の名前を選んでください。</div>

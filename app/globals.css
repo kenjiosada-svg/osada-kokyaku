@@ -1859,3 +1859,38 @@ h2 .doc-chip {
   border-color: #e0c97a;
   color: #6b4e00;
 }
+.report-filters {
+  align-items: flex-end;
+}
+.range-buttons {
+  align-self: flex-end;
+}
+.report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.report-date {
+  font-weight: bold;
+  font-size: 1.05rem;
+}
+.report-body {
+  margin: 8px 0 0;
+}
+.report-body dt {
+  font-size: 0.8rem;
+  color: #4a5670;
+  margin-top: 6px;
+}
+.report-body dd {
+  margin: 2px 0 0;
+}
