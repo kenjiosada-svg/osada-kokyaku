@@ -75,7 +75,7 @@ export default function DealSalesPage() {
             <p className="small muted">
               内訳：管理手数料 {formatYen(plan.annualFee)}（{deal.managementFeeRate ?? 0}％）＋ 新規募集時の手数料{" "}
               {formatYen(plan.leasingSelected)}
-              {deal.leasingRate ? `（空室率${deal.leasingRate}％）` : "（入れない）"} ＋ 更新料 {formatYen(plan.renewal)}
+              {deal.leasingRate ? `（入居率${deal.leasingRate}％）` : "（入れない）"} ＋ 更新料 {formatYen(plan.renewal)}
             </p>
           )}
           <Link href={`/deals/${deal.id}/edit`} className="button secondary">

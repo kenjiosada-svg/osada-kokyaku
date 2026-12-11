@@ -461,12 +461,12 @@ export default function DealForm({
                     <th>
                       新規募集時の手数料
                       <div className="small muted">
-                        総賃料 × 空室率 × 賃料1か月分（空室率は下の売上見込み額の横で選びます）
+                        総賃料 × 入居率 × 賃料1か月分（入居率は下の売上見込み額の横で選びます）
                       </div>
                       <div className="leasing-options">
                         {LEASING_RATES.map((rate) => (
                           <span key={rate} className={d.leasingRate === rate ? "leasing-option active" : "leasing-option"}>
-                            空室率{rate}％<strong>{formatYen(plan.leasing[rate])}</strong>
+                            入居率{rate}％<strong>{formatYen(plan.leasing[rate])}</strong>
                           </span>
                         ))}
                       </div>
@@ -486,7 +486,7 @@ export default function DealForm({
                     <th>
                       <div className="plan-total-head">
                         <span>売上見込み額（年額）</span>
-                        <div className="segmented leasing-select" role="radiogroup" aria-label="空室率">
+                        <div className="segmented leasing-select" role="radiogroup" aria-label="入居率">
                           {[...LEASING_RATES, null].map((rate) => (
                             <button
                               key={rate ?? "none"}
@@ -496,7 +496,7 @@ export default function DealForm({
                               className={(d.leasingRate ?? null) === rate ? "active" : ""}
                               onClick={() => set("leasingRate", rate)}
                             >
-                              {rate ? `空室率${rate}％` : "入れない"}
+                              {rate ? `入居率${rate}％` : "入れない"}
                             </button>
                           ))}
                         </div>

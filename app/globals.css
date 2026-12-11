@@ -1549,7 +1549,7 @@ h2 .doc-chip {
 @media (max-width: 800px) {
   .leasing-select {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     width: 100%;
   }
   .leasing-select button {
@@ -1559,3 +1559,7 @@ h2 .doc-chip {
 }
 .leasing-select button { font-weight: normal; }
 .leasing-select button.active { font-weight: bold; }
+@media (max-width: 800px) {
+  .leasing-select button:nth-child(n + 4) { border-top: 1px solid var(--color-primary); }
+  .leasing-select button:nth-child(3n + 1) { border-left: none; }
+}

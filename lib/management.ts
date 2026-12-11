@@ -1,8 +1,8 @@
 // 管理の案件の見込み（年額）の計算
 import type { Room } from "./types";
 
-/** 新規募集のときに決まる割合の選択肢（％） */
-export const LEASING_RATES = [80, 85, 90] as const;
+/** 入居率の選択肢（％）：新規募集で入居が決まる割合 */
+export const LEASING_RATES = [80, 85, 90, 95, 100] as const;
 export type LeasingRate = (typeof LEASING_RATES)[number];
 
 /** 更新料：2年に1度、賃料1か月分 → 1年あたり総賃料の50％ */
