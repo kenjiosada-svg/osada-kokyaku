@@ -413,6 +413,7 @@ export default function SalesListPage() {
             {data.staff.map((s: Staff) => (
               <option key={s.id} value={s.id}>
                 {s.name}
+                {s.deleted ? "（削除済み）" : s.active ? "" : "（使用停止）"}
               </option>
             ))}
           </select>

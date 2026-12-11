@@ -123,7 +123,7 @@ function Board() {
           <span>担当者</span>
           <select value={staffId} onChange={(e) => setStaffId(e.target.value)}>
             <option value="">すべて</option>
-            {data.staff.map((s) => (
+            {data.staff.filter((s) => !s.deleted).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>

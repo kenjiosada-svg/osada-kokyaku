@@ -1894,3 +1894,29 @@ h2 .doc-chip {
 .report-body dd {
   margin: 2px 0 0;
 }
+
+/* 担当者の削除 */
+.button.danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+.button.danger.small {
+  background: #fff;
+  color: var(--color-danger);
+}
+.delete-panel {
+  border: 2px solid var(--color-danger);
+  margin: 12px 0;
+}
+.delete-panel h2 {
+  font-size: 1.05rem;
+  margin-top: 0;
+}
+.delete-panel ul {
+  margin: 4px 0 8px;
+  padding-left: 1.4em;
+}
+.delete-panel .field {
+  max-width: 20em;
+}

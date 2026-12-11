@@ -61,6 +61,27 @@ export interface Staff {
   name: string;
   /** false にすると選択肢に出なくなる（過去のデータには名前が残る） */
   active: boolean;
+  /**
+   * 削除した担当者。売上の按分・日報などの記録に名前を残すため、データとしては残す。
+   * 設定画面・選択肢・絞り込みには出さない
+   */
+  deleted?: boolean;
+}
+
+/** 担当者が使われている件数（削除するときの確認用） */
+export interface StaffUsage {
+  /** 引き継ぐもの：担当している顧客 */
+  customers: number;
+  /** 引き継ぐもの：担当している進行中の案件 */
+  activeDeals: number;
+  /** 引き継ぐもの：担当している管理中の管理物件 */
+  managedProperties: number;
+  /** 記録として名前を残すもの */
+  closedDeals: number;
+  sales: number;
+  referrals: number;
+  reports: number;
+  contactLogs: number;
 }
 
 /** 顧客 */

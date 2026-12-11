@@ -32,11 +32,19 @@ import type {
   ResaleProfit,
   SaleItem,
   Staff,
+  StaffUsage,
 } from "./types";
 
 export interface DataStore {
   listStaff(): Promise<Staff[]>;
   saveStaff(staff: Staff): Promise<Staff>;
+  /** 担当者が使われている件数 */
+  staffUsage(id: string): Promise<StaffUsage>;
+  /**
+   * 担当者を削除する。顧客・進行中の案件・管理中の管理物件の担当は successorId に引き継ぐ。
+   * どこにも使われていなければデータから消し、記録（売上・日報など）があれば名前を残すために「削除済み」にする
+   */
+  deleteStaff(id: string, successorId: string | null): Promise<void>;
 
   listCustomers(): Promise<Customer[]>;
   getCustomer(id: string): Promise<Customer | null>;
@@ -180,6 +188,44 @@ class LocalStorageDataStore implements DataStore {
   }
   async saveStaff(staff: Staff) {
     return this.upsert(this.load().staff, staff, (s) => s.id === staff.id);
+  }
+  async staffUsage(id: string): Promise<StaffUsage> {
+    const d = this.load();
+    const hasShare = (shares: { staffId: string }[]) => shares.some((s) => s.staffId === id);
+    return {
+      customers: d.customers.filter((c) => c.staffId === id).length,
+      activeDeals: d.deals.filter((x) => x.staffId === id && x.status === "進行中").length,
+      managedProperties: d.managedProperties.filter((p) => p.staffId === id && p.status === "管理中").length,
+      closedDeals: d.deals.filter(
+        (x) => (x.staffId === id && x.status !== "進行中") || x.stageHistory.some((h) => h.staffId === id),
+      ).length,
+      sales: d.saleItems.filter((s) => hasShare(s.shares)).length + d.resaleProfits.filter((r) => hasShare(r.shares)).length,
+      referrals: d.referralMonthly.filter((r) => r.staffId === id).length,
+      reports: d.dailyReports.filter((r) => r.staffId === id).length,
+      contactLogs:
+        d.contactLogs.filter((l) => l.staffId === id).length +
+        d.dealDocuments.filter((x) => x.checkedBy === id).length +
+        d.managedProperties.filter((p) => p.staffId === id && p.status !== "管理中").length,
+    };
+  }
+  async deleteStaff(id: string, successorId: string | null) {
+    const usage = await this.staffUsage(id);
+    const d = this.load();
+    const handover = usage.customers + usage.activeDeals + usage.managedProperties;
+    if (handover > 0 && !successorId) throw new Error("引き継ぐ担当者を選んでください。");
+    if (successorId) {
+      for (const c of d.customers) if (c.staffId === id) c.staffId = successorId;
+      for (const x of d.deals) if (x.staffId === id && x.status === "進行中") x.staffId = successorId;
+      for (const p of d.managedProperties) if (p.staffId === id && p.status === "管理中") p.staffId = successorId;
+    }
+    const records =
+      usage.closedDeals + usage.sales + usage.referrals + usage.reports + usage.contactLogs;
+    if (records === 0) {
+      d.staff = d.staff.filter((s) => s.id !== id);
+    } else {
+      d.staff = d.staff.map((s) => (s.id === id ? { ...s, active: false, deleted: true } : s));
+    }
+    this.save();
   }
 
   async listCustomers() {
