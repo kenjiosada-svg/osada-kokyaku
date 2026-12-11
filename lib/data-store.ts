@@ -8,6 +8,7 @@ import {
   DUMMY_DEAL_DOCUMENTS,
   DUMMY_DEALS,
   DUMMY_LISTINGS,
+  DUMMY_MANAGED_PROPERTIES,
   DUMMY_RESALE_PROFITS,
   DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
@@ -20,6 +21,7 @@ import type {
   Deal,
   DealDocument,
   Listing,
+  ManagedProperty,
   ResaleProfit,
   SaleItem,
   Staff,
@@ -59,6 +61,11 @@ export interface DataStore {
   saveListing(listing: Listing): Promise<Listing>;
   deleteListing(id: string): Promise<void>;
 
+  listManagedProperties(): Promise<ManagedProperty[]>;
+  getManagedProperty(id: string): Promise<ManagedProperty | null>;
+  saveManagedProperty(property: ManagedProperty): Promise<ManagedProperty>;
+  deleteManagedProperty(id: string): Promise<void>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -81,6 +88,7 @@ interface StoredData {
   saleItems: SaleItem[];
   resaleProfits: ResaleProfit[];
   listings: Listing[];
+  managedProperties: ManagedProperty[];
 }
 
 function dummyData(): StoredData {
@@ -94,6 +102,7 @@ function dummyData(): StoredData {
     saleItems: DUMMY_SALE_ITEMS,
     resaleProfits: DUMMY_RESALE_PROFITS,
     listings: DUMMY_LISTINGS,
+    managedProperties: DUMMY_MANAGED_PROPERTIES,
   });
 }
 
@@ -222,6 +231,22 @@ class LocalStorageDataStore implements DataStore {
   async deleteListing(id: string) {
     const data = this.load();
     data.listings = data.listings.filter((l) => l.id !== id);
+    this.save();
+  }
+
+  async listManagedProperties() {
+    return structuredClone(this.load().managedProperties);
+  }
+  async getManagedProperty(id: string) {
+    const p = this.load().managedProperties.find((x) => x.id === id);
+    return p ? structuredClone(p) : null;
+  }
+  async saveManagedProperty(property: ManagedProperty) {
+    return this.upsert(this.load().managedProperties, property, (p) => p.id === property.id);
+  }
+  async deleteManagedProperty(id: string) {
+    const data = this.load();
+    data.managedProperties = data.managedProperties.filter((p) => p.id !== id);
     this.save();
   }
 

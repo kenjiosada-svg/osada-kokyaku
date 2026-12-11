@@ -66,3 +66,11 @@ export function documentProgress(deal: Deal, checks: DealDocument[]): DocumentPr
   }
   return { total, done, remaining: total - done };
 }
+
+/** ％の入力（小数可）。空は null、数字でなければ NaN */
+export function parseRate(text: string): number | null {
+  const t = normalizeForSearch(text).replace(/[%％]/g, "").trim();
+  if (t === "") return null;
+  if (!/^\d+(\.\d+)?$/.test(t)) return NaN;
+  return Number(t);
+}

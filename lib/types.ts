@@ -140,6 +140,34 @@ export interface Deal {
   updatedAt: DateString;
 }
 
+/** 管理物件の状態 */
+export type ManagedStatus = "管理中" | "管理終了";
+
+/** 管理物件（管理を受託した物件。月次売上はここに結び付ける） */
+export interface ManagedProperty {
+  id: string;
+  name: string;
+  address: string;
+  /** オーナー（貸主）。顧客から選ぶ。未設定は null */
+  ownerId: string | null;
+  /** もとの管理の案件（あれば） */
+  sourceDealId: string | null;
+  /** 担当者（月次売上はこの担当者の売上として数える） */
+  staffId: string;
+  /** 管理手数料（賃料＋共益費の○％） */
+  managementFeeRate: number | null;
+  unitCount: number | null;
+  rooms: Room[];
+  /** 管理開始月（例："2026-12"） */
+  startMonth: string;
+  status: ManagedStatus;
+  /** 管理終了月（管理終了のとき） */
+  endMonth: string | null;
+  memo: string;
+  createdAt: DateString;
+  updatedAt: DateString;
+}
+
 /** 管理の部屋（部屋番号と賃料） */
 export interface Room {
   roomNo: string;

@@ -19,3 +19,9 @@ export function today(): string {
   const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
   return now.toISOString().slice(0, 10);
 }
+
+/** 月を「2026/12」の形で表示する（"2026-12" → "2026/12"） */
+export function formatMonth(month: string | null | undefined): string {
+  if (!month) return "―";
+  return month.replace("-", "/");
+}

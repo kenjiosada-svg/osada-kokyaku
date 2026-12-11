@@ -10,6 +10,7 @@ import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
 import type { Deal, DealStatus, DealType } from "@/lib/types";
 import { SHEET_DEAL_TYPES, addDealToSheet, dealOnSheet } from "@/lib/listing-sheet";
 import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
+import ManagedList from "@/components/ManagedList";
 import { useLoad } from "@/lib/use-load";
 
 function Board() {
@@ -17,20 +18,22 @@ function Board() {
   const params = useSearchParams();
   const typeParam = params.get("type") as DealType | null;
   const type: DealType = typeParam && DEAL_TYPES.includes(typeParam) ? typeParam : "売却";
+  const view = params.get("view") ?? "";
   const [staffId, setStaffId] = useState("");
   const [showClosed, setShowClosed] = useState(false);
   const [notice, setNotice] = useState<{ purchase: string; resale: Deal } | null>(null);
 
   const { data, reload } = useLoad(async () => {
     const store = getDataStore();
-    const [deals, customers, staff, docs, listings] = await Promise.all([
+    const [deals, customers, staff, docs, listings, managed] = await Promise.all([
       store.listDeals(),
       store.listCustomers(),
       store.listStaff(),
       store.listDealDocuments(),
       store.listListings(),
+      store.listManagedProperties(),
     ]);
-    return { deals, customers, staff, docs, listings };
+    return { deals, customers, staff, docs, listings, managed };
   }, []);
 
   if (!data) return <p className="muted">読み込み中…</p>;
@@ -80,6 +83,34 @@ function Board() {
         })}
       </div>
 
+      {type === "管理" && (
+        <div className="sub-tabs" role="tablist" aria-label="管理の中の切り替え">
+          {(
+            [
+              ["", "委託の進捗"],
+              ["properties", "管理物件"],
+            ] as [string, string][]
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              className={view === v ? "sub-tab active" : "sub-tab"}
+              onClick={() =>
+                router.replace(`/deals?type=${encodeURIComponent("管理")}${v ? `&view=${v}` : ""}`)
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {type === "管理" && view === "properties" ? (
+        <ManagedList />
+      ) : (
+      <>
       <div className="board-toolbar">
         <label className="field">
           <span>担当者</span>
@@ -199,6 +230,21 @@ function Board() {
                     <div className="small muted">
                       担当：{staffName(data.staff, d.staffId)} ／ {formatDate(enteredDate(d))}〜
                     </div>
+                    {d.type === "管理" &&
+                      (() => {
+                        const mp = data.managed.find((m) => m.sourceDealId === d.id);
+                        if (mp)
+                          return (
+                            <Link href={`/managed/${mp.id}/edit`} className="doc-chip ok">
+                              管理物件に登録済み
+                            </Link>
+                          );
+                        return isLast || d.status === "完了" ? (
+                          <Link href={`/managed/new?dealId=${d.id}`} className="button small register-managed">
+                            管理物件として登録
+                          </Link>
+                        ) : null;
+                      })()}
                     {d.type !== "管理" && (
                       <Link href={`/deals/${d.id}/sales`} className="doc-chip sale-chip">
                         {d.type === "再販" || d.type === "仕入" ? "収支" : "売上"}
@@ -268,6 +314,8 @@ function Board() {
           );
         })}
       </div>
+      </>
+      )}
     </>
   );
 }

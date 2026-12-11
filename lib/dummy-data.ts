@@ -1,6 +1,6 @@
 // 研修用のダミーデータ。実在の人・会社とは関係ありません。
 // 電話番号は架空、メールは example.com、住所の町名は「○○」で伏せています。
-import type { ContactLog, Customer, Deal, DealDocument, Listing, ResaleProfit, SaleItem, Staff } from "./types";
+import type { ContactLog, Customer, Deal, DealDocument, Listing, ManagedProperty, ResaleProfit, SaleItem, Staff } from "./types";
 
 export const DUMMY_STAFF: Staff[] = [
   { id: "st1", name: "長田", active: true },
@@ -92,6 +92,12 @@ export const DUMMY_CUSTOMERS: Customer[] = [
     phone: "090-0000-0012", email: "inoue@example.com", inquiryType: "売却",
     sellerMedia: "HOME4U", staffId: "st1", rank: "C",
     memo: "中区のマンションを当社で買取（2026/08決済済み）。", createdAt: "2026-06-10", updatedAt: "2026-08-31",
+  }),
+  customer({
+    id: "cu13", name: "大川 修", address: "神奈川県横浜市鶴見区○○3-4-5",
+    phone: "090-0000-0013", email: "okawa@example.com", inquiryType: "管理",
+    sellerMedia: "紹介", staffId: "st2", rank: "A",
+    memo: "鶴見区のアパート（6戸）を2026/04から当社で管理。", createdAt: "2026-03-01", updatedAt: "2026-04-01",
   }),
   customer({
     id: "cu11", name: "松本 健太", address: "神奈川県横浜市鶴見区○○5-2-8",
@@ -424,4 +430,31 @@ export const DUMMY_LISTINGS: Listing[] = [
     sellerName: "石井 浩", keyLocation: "なし", mediationType: "一般", status: "終了",
     mediationDate: "2026-05-01", memo: "媒介期間満了で終了。",
   }),
+];
+
+export const DUMMY_MANAGED_PROPERTIES: ManagedProperty[] = [
+  {
+    id: "mp01",
+    name: "鶴見区○○ コーポ大川",
+    address: "横浜市鶴見区○○3-4-5",
+    ownerId: "cu13",
+    sourceDealId: null,
+    staffId: "st2",
+    managementFeeRate: 5,
+    unitCount: 6,
+    rooms: [
+      { roomNo: "101", rent: 58000, commonFee: 2000 },
+      { roomNo: "102", rent: 58000, commonFee: 2000 },
+      { roomNo: "103", rent: 60000, commonFee: 2000 },
+      { roomNo: "201", rent: 60000, commonFee: 2000 },
+      { roomNo: "202", rent: 60000, commonFee: 2000 },
+      { roomNo: "203", rent: 62000, commonFee: 2000 },
+    ],
+    startMonth: "2026-04",
+    status: "管理中",
+    endMonth: null,
+    memo: "家賃の集金代行あり。",
+    createdAt: "2026-04-01",
+    updatedAt: "2026-04-01",
+  },
 ];

@@ -1563,3 +1563,30 @@ h2 .doc-chip {
   .leasing-select button:nth-child(n + 4) { border-top: 1px solid var(--color-primary); }
   .leasing-select button:nth-child(3n + 1) { border-left: none; }
 }
+
+/* 管理タブの中の切り替え */
+.sub-tabs {
+  display: flex;
+  gap: 4px;
+  margin: -4px 0 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.sub-tab {
+  font: inherit;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 8px 14px;
+  min-height: 44px;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.sub-tab.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: bold;
+}
+.register-managed {
+  display: inline-block;
+  margin: 4px 0;
+}
