@@ -1694,3 +1694,7 @@ h2 .doc-chip {
     display: none;
   }
 }
+@media (min-width: 801px) {
+  .monthly-table td.cell-title { min-width: 10em; }
+  .monthly-table th { white-space: normal; }
+}

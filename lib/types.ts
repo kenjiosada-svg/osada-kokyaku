@@ -175,8 +175,10 @@ export interface ManagedMonthly {
   month: string;
   /** 管理手数料（管理委託料） */
   managementFee: number | null;
-  /** 更新事務手数料 */
-  renewalFee: number | null;
+  /** 更新事務手数料（貸主から） */
+  renewalFeeLandlord: number | null;
+  /** 更新事務手数料（借主から） */
+  renewalFeeTenant: number | null;
   /** 鍵交換費用 */
   keyFee: number | null;
   /** 仲介手数料（オーナーから受け取る分） */

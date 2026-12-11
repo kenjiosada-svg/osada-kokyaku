@@ -14,6 +14,7 @@ import {
   DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
 } from "./dummy-data";
+import { normalizeManagedMonthly } from "./managed";
 import { migrateDeal } from "./migrate";
 import { normalizeResale } from "./sales";
 import type {
@@ -130,6 +131,7 @@ class LocalStorageDataStore implements DataStore {
     this.memory = data ? { ...dummyData(), ...data } : dummyData();
     // 以前の形で保存された案件・収支を今の形に直す
     this.memory.deals = this.memory.deals.map(migrateDeal);
+    this.memory.managedMonthly = this.memory.managedMonthly.map(normalizeManagedMonthly);
     this.memory.resaleProfits = this.memory.resaleProfits.map((r) =>
       normalizeResale(r as ResaleProfit & Record<string, unknown>),
     );

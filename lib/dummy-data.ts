@@ -461,5 +461,5 @@ export const DUMMY_MANAGED_PROPERTIES: ManagedProperty[] = [
 
 /** コーポ大川の月次売上（2026/11は入力済み、2026/12はまだ） */
 export const DUMMY_MANAGED_MONTHLY: ManagedMonthly[] = [
-  { propertyId: "mp01", month: "2026-11", managementFee: 18500, renewalFee: 30000, keyFee: 16500, brokerageFee: null, updatedAt: "2026-11-30" },
+  { propertyId: "mp01", month: "2026-11", managementFee: 18500, renewalFeeLandlord: 11000, renewalFeeTenant: 22000, keyFee: 16500, brokerageFee: null, updatedAt: "2026-11-30" },
 ];
