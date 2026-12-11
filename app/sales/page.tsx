@@ -8,7 +8,7 @@ import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, SALE_CATEGORIES } from "@/lib/master";
 import { calcResale, splitAmount } from "@/lib/sales";
-import { MANAGED_ITEMS } from "@/lib/managed";
+import { MANAGED_ITEMS, REFERRAL_ITEMS } from "@/lib/managed";
 import type { Customer, Deal, ManagedProperty, SaleShare, Staff } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
 
@@ -44,7 +44,12 @@ interface Row {
 /** 並べ替え・項目別の順番（種別ごとの項目を重複なく並べたもの） */
 const RESALE = "自社再販";
 const ALL_CATEGORIES: string[] = Array.from(
-  new Set([...DEAL_TYPES.flatMap((t) => SALE_CATEGORIES[t]), RESALE, ...MANAGED_ITEMS.map((it) => it.category)]),
+  new Set([
+    ...DEAL_TYPES.flatMap((t) => SALE_CATEGORIES[t]),
+    RESALE,
+    ...MANAGED_ITEMS.map((it) => it.category),
+    ...REFERRAL_ITEMS.map((it) => it.label),
+  ]),
 );
 
 /** 管理物件を一覧の行に出すための案件の形にする */
@@ -70,7 +75,7 @@ function propertyAsDeal(p: ManagedProperty): Deal {
 export default function SalesListPage() {
   const { data } = useLoad(async () => {
     const store = getDataStore();
-    const [saleItems, resales, deals, customers, staff, properties, managedMonthly] = await Promise.all([
+    const [saleItems, resales, deals, customers, staff, properties, managedMonthly, referrals] = await Promise.all([
       store.listSaleItems(),
       store.listResaleProfits(),
       store.listDeals(),
@@ -78,8 +83,9 @@ export default function SalesListPage() {
       store.listStaff(),
       store.listManagedProperties(),
       store.listManagedMonthly(),
+      store.listReferralMonthly(),
     ]);
-    return { saleItems, resales, deals, customers, staff, properties, managedMonthly };
+    return { saleItems, resales, deals, customers, staff, properties, managedMonthly, referrals };
   }, []);
 
   const currentPeriod = periodOf(today());
@@ -136,6 +142,42 @@ export default function SalesListPage() {
         shares: [{ staffId: managedDeals.get(m.propertyId)?.staffId ?? "", amount: m[it.key] as number }],
       })),
     );
+    // 紹介料（月別）：担当者ごとの「紹介料（担当者名）」という行として数える
+    for (const s of data.staff) {
+      managedDeals.set(`referral-${s.id}`, {
+        ...propertyAsDeal({
+          id: `referral-${s.id}`,
+          name: `紹介料（${s.name}）`,
+          address: "",
+          ownerId: null,
+          sourceDealId: null,
+          staffId: s.id,
+          managementFeeRate: null,
+          unitCount: null,
+          rooms: [],
+          startMonth: "",
+          status: "管理中",
+          endMonth: null,
+          memo: "",
+          createdAt: "",
+          updatedAt: "",
+        }),
+      });
+    }
+    managedItems.push(
+      ...data.referrals.flatMap((r) =>
+        REFERRAL_ITEMS.filter((it) => r[it.key] != null && r[it.key] !== 0).map((it) => ({
+          id: `managed-referral-${r.staffId}-${r.month}-${it.key}`,
+          dealId: `referral-${r.staffId}`,
+          category: it.label,
+          targetMonth: r.month,
+          contractDate: null,
+          paymentDate: null,
+          amount: r[it.key] as number,
+          shares: [{ staffId: r.staffId, amount: r[it.key] as number }],
+        })),
+      ),
+    );
     const items: (ListItem & { dealId: string })[] = [...data.saleItems, ...resaleItems] as (ListItem & {
       dealId: string;
     })[];
@@ -161,7 +203,11 @@ export default function SalesListPage() {
       all.push({
         item,
         deal,
-        href: managed ? `/managed/${deal.id}/edit` : `/deals/${deal.id}/sales`,
+        href: !managed
+          ? `/deals/${deal.id}/sales`
+          : deal.id.startsWith("referral-")
+            ? `/deals?type=${encodeURIComponent("管理")}&view=referrals`
+            : `/managed/${deal.id}/edit`,
         customer: data.customers.find((c) => c.id === deal.customerId),
         date,
         amount,
@@ -207,6 +253,7 @@ export default function SalesListPage() {
     new Set([
       currentPeriod,
       ...data.managedMonthly.map((m) => periodOf(`${m.month}-01`)),
+      ...data.referrals.map((r) => periodOf(`${r.month}-01`)),
       ...[...data.saleItems, ...data.resales.map((p) => ({ ...p, targetMonth: null }))].flatMap((i) =>
         [i.contractDate, i.paymentDate, i.targetMonth && `${i.targetMonth}-01`]
           .filter((d): d is string => Boolean(d))
@@ -387,7 +434,9 @@ export default function SalesListPage() {
                   <td data-label="項目">{r.item.category}</td>
                   <td data-label="案件・顧客" className="cell-title">
                     <Link href={r.href}>{r.deal.title}</Link>
-                    <span className="muted small"> {dealCustomerName(r.deal, r.customer)}</span>
+                    {(r.customer || !r.item.id.startsWith("managed-")) && (
+                      <span className="muted small"> {dealCustomerName(r.deal, r.customer)}</span>
+                    )}
                   </td>
                   <td data-label="種別">{r.deal.type}</td>
                   <td data-label="金額" className="num">
@@ -513,7 +562,9 @@ export default function SalesListPage() {
             {computed.undated.map((r) => (
               <li key={r.item.id} className="deal-row">
                 <Link href={r.href}>{r.deal.title}</Link>{" "}
-                <span className="small muted">{dealCustomerName(r.deal, r.customer)}</span>
+                {(r.customer || !r.item.id.startsWith("managed-")) && (
+                  <span className="small muted">{dealCustomerName(r.deal, r.customer)}</span>
+                )}
                 <div className="small">
                   {r.item.category} {formatYen(r.amount)}
                   {base === "決済" && r.item.contractDate && `（契約日 ${formatDate(r.item.contractDate)}）`}

@@ -10,6 +10,7 @@ import {
   DUMMY_LISTINGS,
   DUMMY_MANAGED_MONTHLY,
   DUMMY_MANAGED_PROPERTIES,
+  DUMMY_REFERRAL_MONTHLY,
   DUMMY_RESALE_PROFITS,
   DUMMY_SALE_ITEMS,
   DUMMY_STAFF,
@@ -25,6 +26,7 @@ import type {
   Listing,
   ManagedMonthly,
   ManagedProperty,
+  ReferralMonthly,
   ResaleProfit,
   SaleItem,
   Staff,
@@ -73,6 +75,10 @@ export interface DataStore {
   /** 物件と月が同じものは上書きする */
   saveManagedMonthly(rows: ManagedMonthly[]): Promise<void>;
 
+  listReferralMonthly(): Promise<ReferralMonthly[]>;
+  /** 担当者と月が同じものは上書きする */
+  saveReferralMonthly(rows: ReferralMonthly[]): Promise<void>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -97,6 +103,7 @@ interface StoredData {
   listings: Listing[];
   managedProperties: ManagedProperty[];
   managedMonthly: ManagedMonthly[];
+  referralMonthly: ReferralMonthly[];
 }
 
 function dummyData(): StoredData {
@@ -112,6 +119,7 @@ function dummyData(): StoredData {
     listings: DUMMY_LISTINGS,
     managedProperties: DUMMY_MANAGED_PROPERTIES,
     managedMonthly: DUMMY_MANAGED_MONTHLY,
+    referralMonthly: DUMMY_REFERRAL_MONTHLY,
   });
 }
 
@@ -132,6 +140,10 @@ class LocalStorageDataStore implements DataStore {
     // 以前の形で保存された案件・収支を今の形に直す
     this.memory.deals = this.memory.deals.map(migrateDeal);
     this.memory.managedMonthly = this.memory.managedMonthly.map(normalizeManagedMonthly);
+    // 「火災保険紹介料」は「家財保険紹介料」に名前をそろえた
+    this.memory.saleItems = this.memory.saleItems.map((s) =>
+      (s.category as string) === "火災保険紹介料" ? { ...s, category: "家財保険紹介料" } : s,
+    );
     this.memory.resaleProfits = this.memory.resaleProfits.map((r) =>
       normalizeResale(r as ResaleProfit & Record<string, unknown>),
     );
@@ -269,6 +281,19 @@ class LocalStorageDataStore implements DataStore {
       const i = data.managedMonthly.findIndex((x) => x.propertyId === row.propertyId && x.month === row.month);
       if (i >= 0) data.managedMonthly[i] = structuredClone(row);
       else data.managedMonthly.push(structuredClone(row));
+    }
+    this.save();
+  }
+
+  async listReferralMonthly() {
+    return structuredClone(this.load().referralMonthly);
+  }
+  async saveReferralMonthly(rows: ReferralMonthly[]) {
+    const data = this.load();
+    for (const row of rows) {
+      const i = data.referralMonthly.findIndex((x) => x.staffId === row.staffId && x.month === row.month);
+      if (i >= 0) data.referralMonthly[i] = structuredClone(row);
+      else data.referralMonthly.push(structuredClone(row));
     }
     this.save();
   }

@@ -1,5 +1,5 @@
 // 管理物件の月次売上
-import type { ManagedMonthly, ManagedProperty } from "./types";
+import type { ManagedMonthly, ManagedProperty, ReferralMonthly } from "./types";
 
 export type ManagedItemKey = "managementFee" | "renewalFeeLandlord" | "renewalFeeTenant" | "keyFee" | "brokerageFee";
 
@@ -44,4 +44,18 @@ export function missingFeeMonths(p: ManagedProperty, monthly: ManagedMonthly[], 
       managedInMonth(p, m) &&
       monthly.find((x) => x.propertyId === p.id && x.month === m)?.managementFee == null,
   );
+}
+
+export type ReferralItemKey = "nsRescue" | "contentsInsurance" | "guarantee";
+
+/** 紹介料（月別）の項目（この順で表に並べる。category は売上一覧での項目名） */
+export const REFERRAL_ITEMS: { key: ReferralItemKey; label: string }[] = [
+  { key: "nsRescue", label: "NSレスキュー紹介料" },
+  { key: "contentsInsurance", label: "家財保険紹介料" },
+  { key: "guarantee", label: "保証会社紹介料" },
+];
+
+export function referralTotal(r: ReferralMonthly | undefined): number {
+  if (!r) return 0;
+  return REFERRAL_ITEMS.reduce((a, it) => a + (r[it.key] ?? 0), 0);
 }

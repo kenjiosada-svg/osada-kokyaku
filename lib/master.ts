@@ -95,7 +95,7 @@ export const STAGES: Record<DealType, string[]> = {
 export const DOCUMENT_DEAL_TYPES: DealType[] = ["売却", "購入", "仕入", "再販"];
 
 /** 種別ごとに選べる売上の項目 */
-const RENTAL_EXTRAS: SaleCategory[] = ["保証会社紹介料", "火災保険紹介料", "鍵交換費用", "NSレスキュー紹介料"];
+const RENTAL_EXTRAS: SaleCategory[] = ["保証会社紹介料", "家財保険紹介料", "鍵交換費用", "NSレスキュー紹介料"];
 export const SALE_CATEGORIES: Record<DealType, SaleCategory[]> = {
   売却: ["仲介手数料（売主から）", "仲介手数料（買主から）", "その他"],
   購入: ["仲介手数料（売主から）", "仲介手数料（買主から）", "その他"],

@@ -11,6 +11,7 @@ import type { Deal, DealStatus, DealType } from "@/lib/types";
 import { SHEET_DEAL_TYPES, addDealToSheet, dealOnSheet } from "@/lib/listing-sheet";
 import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
 import ManagedTab from "@/components/ManagedTab";
+import ReferralTab from "@/components/ReferralTab";
 import { useLoad } from "@/lib/use-load";
 
 function Board() {
@@ -89,6 +90,7 @@ function Board() {
             [
               ["", "委託の進捗"],
               ["properties", "管理物件"],
+              ["referrals", "紹介料（月別）"],
             ] as [string, string][]
           ).map(([v, label]) => (
             <button
@@ -109,6 +111,8 @@ function Board() {
 
       {type === "管理" && view === "properties" ? (
         <ManagedTab />
+      ) : type === "管理" && view === "referrals" ? (
+        <ReferralTab />
       ) : (
       <>
       <div className="board-toolbar">

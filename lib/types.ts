@@ -186,6 +186,20 @@ export interface ManagedMonthly {
   updatedAt: DateString;
 }
 
+/** 紹介料（月別）：担当者ごと・月ごとに1件。空欄＝null は「入力していない」 */
+export interface ReferralMonthly {
+  staffId: string;
+  /** 対象月（例："2026-12"） */
+  month: string;
+  /** NSレスキュー紹介料 */
+  nsRescue: number | null;
+  /** 家財保険紹介料 */
+  contentsInsurance: number | null;
+  /** 保証会社紹介料 */
+  guarantee: number | null;
+  updatedAt: DateString;
+}
+
 /** 管理の部屋（部屋番号と賃料） */
 export interface Room {
   roomNo: string;
@@ -206,7 +220,7 @@ export type SaleCategory =
   | "更新事務手数料（借主から）"
   | "更新事務手数料（貸主から）"
   | "保証会社紹介料"
-  | "火災保険紹介料"
+  | "家財保険紹介料"
   | "鍵交換費用"
   | "NSレスキュー紹介料"
   | "報酬・売上"

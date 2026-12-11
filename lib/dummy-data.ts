@@ -1,6 +1,6 @@
 // 研修用のダミーデータ。実在の人・会社とは関係ありません。
 // 電話番号は架空、メールは example.com、住所の町名は「○○」で伏せています。
-import type { ContactLog, Customer, Deal, DealDocument, Listing, ManagedMonthly, ManagedProperty, ResaleProfit, SaleItem, Staff } from "./types";
+import type { ContactLog, Customer, Deal, DealDocument, Listing, ManagedMonthly, ManagedProperty, ReferralMonthly, ResaleProfit, SaleItem, Staff } from "./types";
 
 export const DUMMY_STAFF: Staff[] = [
   { id: "st1", name: "長田", active: true },
@@ -462,4 +462,9 @@ export const DUMMY_MANAGED_PROPERTIES: ManagedProperty[] = [
 /** コーポ大川の月次売上（2026/11は入力済み、2026/12はまだ） */
 export const DUMMY_MANAGED_MONTHLY: ManagedMonthly[] = [
   { propertyId: "mp01", month: "2026-11", managementFee: 18500, renewalFeeLandlord: 11000, renewalFeeTenant: 22000, keyFee: 16500, brokerageFee: null, updatedAt: "2026-11-30" },
+];
+
+/** 紹介料（月別）：手代木の2026/11分 */
+export const DUMMY_REFERRAL_MONTHLY: ReferralMonthly[] = [
+  { staffId: "st2", month: "2026-11", nsRescue: 5000, contentsInsurance: 8000, guarantee: 15000, updatedAt: "2026-11-30" },
 ];
