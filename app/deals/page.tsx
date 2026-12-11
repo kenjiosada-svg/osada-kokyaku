@@ -13,6 +13,7 @@ import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
 import ManagedTab from "@/components/ManagedTab";
 import ReferralTab from "@/components/ReferralTab";
 import { useLoad } from "@/lib/use-load";
+import { dealSalesAlerts } from "@/lib/sales-alerts";
 
 function Board() {
   const router = useRouter();
@@ -26,15 +27,17 @@ function Board() {
 
   const { data, reload } = useLoad(async () => {
     const store = getDataStore();
-    const [deals, customers, staff, docs, listings, managed] = await Promise.all([
+    const [deals, customers, staff, docs, listings, managed, saleItems, resales] = await Promise.all([
       store.listDeals(),
       store.listCustomers(),
       store.listStaff(),
       store.listDealDocuments(),
       store.listListings(),
       store.listManagedProperties(),
+      store.listSaleItems(),
+      store.listResaleProfits(),
     ]);
-    return { deals, customers, staff, docs, listings, managed };
+    return { deals, customers, staff, docs, listings, managed, saleItems, resales };
   }, []);
 
   if (!data) return <p className="muted">読み込み中…</p>;
@@ -254,6 +257,18 @@ function Board() {
                         {d.type === "再販" || d.type === "仕入" ? "収支" : "売上"}
                       </Link>
                     )}
+                    {(() => {
+                      const alerts = dealSalesAlerts(
+                        d,
+                        data.saleItems.filter((s) => s.dealId === d.id),
+                        data.resales.find((r) => r.dealId === d.id),
+                      );
+                      return alerts.length > 0 ? (
+                        <Link href={`/deals/${d.id}/sales`} className="doc-chip missing" title={alerts.join("／")}>
+                          売上未入力
+                        </Link>
+                      ) : null;
+                    })()}
                     {d.type === "仕入" &&
                       (() => {
                         const r = linkedResale(d, data.deals);

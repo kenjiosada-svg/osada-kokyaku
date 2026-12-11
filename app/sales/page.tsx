@@ -9,12 +9,13 @@ import { dealCustomerName, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, SALE_CATEGORIES } from "@/lib/master";
 import { calcResale, splitAmount } from "@/lib/sales";
 import { MANAGED_ITEMS, REFERRAL_ITEMS } from "@/lib/managed";
+import { allSalesAlerts } from "@/lib/sales-alerts";
 import type { Customer, Deal, ManagedProperty, SaleShare, Staff } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
 
 type Base = "決済" | "契約";
 type SortKey = "date" | "category" | "amount" | "deal";
-type View = "list" | "month" | "category";
+type View = "list" | "month" | "staff" | "type" | "category";
 type ResaleMode = "売上総利益" | "経常利益" | "売上";
 
 /** 一覧に並べる1行分（売上明細と自社再販の収支を同じ形にそろえたもの） */
@@ -243,10 +244,34 @@ export default function SalesListPage() {
       return { key: c, count: list.length, amount: list.reduce((a, r) => a + r.amount, 0) };
     }).filter((x) => x.count > 0);
 
-    return { rows, undated, total, future, byMonth, byCategory };
+    // 担当者別（按分額）・種別別の、月 × 列の集計
+    const months = periodMonths(period);
+    const monthOf = (r: Row) => (r.date ?? "").slice(0, 7);
+    const staffCols = data.staff.filter(
+      (st) => st.active || rows.some((r) => r.item.shares.some((x) => x.staffId === st.id)),
+    );
+    const staffShare = (r: Row, id: string) => r.item.shares.find((x) => x.staffId === id)?.amount ?? 0;
+    const staffMatrix = months.map((m) => {
+      const list = rows.filter((r) => monthOf(r) === m);
+      return { key: m, cells: staffCols.map((st) => list.reduce((a, r) => a + staffShare(r, st.id), 0)), total: list.reduce((a, r) => a + r.amount, 0) };
+    });
+    const staffTotals = staffCols.map((st) => rows.reduce((a, r) => a + staffShare(r, st.id), 0));
+    const typeCols = DEAL_TYPES.filter((t) => rows.some((r) => r.deal.type === t));
+    const typeMatrix = months.map((m) => {
+      const list = rows.filter((r) => monthOf(r) === m);
+      return { key: m, cells: typeCols.map((t) => list.filter((r) => r.deal.type === t).reduce((a, r) => a + r.amount, 0)), total: list.reduce((a, r) => a + r.amount, 0) };
+    });
+    const typeTotals = typeCols.map((t) => rows.filter((r) => r.deal.type === t).reduce((a, r) => a + r.amount, 0));
+
+    return {
+      rows, undated, total, future, byMonth, byCategory,
+      staffCols, staffMatrix, staffTotals, typeCols, typeMatrix, typeTotals,
+    };
   }, [data, base, period, month, category, dealType, staffId, sortKey, sortAsc, resaleMode]);
 
   if (!data || !computed) return <p className="muted">読み込み中…</p>;
+
+  const alerts = allSalesAlerts(data, today());
 
   // 期の選択肢：データのある期と今の期
   const periods = Array.from(
@@ -285,6 +310,24 @@ export default function SalesListPage() {
   return (
     <section>
       <h1>売上一覧</h1>
+
+      {alerts.length > 0 && (
+        <details className="card sales-alerts" open={alerts.length <= 5}>
+          <summary>
+            <strong>売上の入力漏れ</strong>
+            <span className="doc-chip missing">{alerts.length}件</span>
+            <span className="small muted">（中止の案件・「売上なし」の案件は出しません）</span>
+          </summary>
+          <ul className="plain-list">
+            {alerts.map((a) => (
+              <li key={a.href + a.title} className="deal-row">
+                <span className="badge">{a.kind}</span> <Link href={a.href}>{a.title}</Link>
+                <span className="small text-danger">　{a.messages.join("／")}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <div className="segmented" role="group" aria-label="計上の基準">
         {(["契約", "決済"] as Base[]).map((b) => (
@@ -393,6 +436,8 @@ export default function SalesListPage() {
           [
             ["list", "明細"],
             ["month", "月別"],
+            ["staff", "担当者別"],
+            ["type", "種別別"],
             ["category", "項目別"],
           ] as [View, string][]
         ).map(([v, label]) => (
@@ -501,6 +546,34 @@ export default function SalesListPage() {
         </table>
       )}
 
+      {view === "staff" && (
+        <MatrixTable
+          caption={`担当者別（按分額）・${base}ベース`}
+          cols={computed.staffCols.map((st) => st.name)}
+          rows={computed.staffMatrix}
+          totals={computed.staffTotals}
+          grand={computed.total}
+          onMonth={(m) => {
+            setMonth(m);
+            setView("list");
+          }}
+        />
+      )}
+
+      {view === "type" && (
+        <MatrixTable
+          caption={`種別別・${base}ベース`}
+          cols={computed.typeCols}
+          rows={computed.typeMatrix}
+          totals={computed.typeTotals}
+          grand={computed.total}
+          onMonth={(m) => {
+            setMonth(m);
+            setView("list");
+          }}
+        />
+      )}
+
       {view === "category" &&
         (computed.byCategory.length === 0 ? (
           <div className="card">条件に合う売上はありません。</div>
@@ -575,5 +648,70 @@ export default function SalesListPage() {
         </div>
       )}
     </section>
+  );
+}
+
+/** 月 × 列（担当者・種別）の集計表。横にはみ出すときは横に動かして見る */
+function MatrixTable({
+  caption,
+  cols,
+  rows,
+  totals,
+  grand,
+  onMonth,
+}: {
+  caption: string;
+  cols: string[];
+  rows: { key: string; cells: number[]; total: number }[];
+  totals: number[];
+  grand: number;
+  onMonth: (month: string) => void;
+}) {
+  if (cols.length === 0) return <div className="card">条件に合う売上はありません。</div>;
+  return (
+    <div className="matrix-scroll">
+      <table className="matrix-table">
+        <caption className="small muted">{caption}</caption>
+        <thead>
+          <tr>
+            <th>月</th>
+            {cols.map((c) => (
+              <th key={c} className="num">
+                {c}
+              </th>
+            ))}
+            <th className="num">合計</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row">
+                <button type="button" className="link-button" onClick={() => onMonth(r.key)}>
+                  {monthLabel(r.key)}
+                </button>
+              </th>
+              {r.cells.map((v, i) => (
+                <td key={cols[i]} className={v === 0 ? "num zero" : "num"}>
+                  {v === 0 ? "—" : formatYen(v)}
+                </td>
+              ))}
+              <td className="num strong">{r.total === 0 ? "—" : formatYen(r.total)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">期の合計</th>
+            {totals.map((v, i) => (
+              <td key={cols[i]} className="num">
+                {formatYen(v)}
+              </td>
+            ))}
+            <td className="num">{formatYen(grand)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 }

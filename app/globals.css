@@ -1743,3 +1743,73 @@ h2 .doc-chip {
 .referral-table tr.this-month-row td {
   background: #f3f6fb;
 }
+
+/* 売上の入力漏れ・月 × 担当者／種別の集計 */
+.sales-alerts {
+  border-left: 4px solid var(--color-danger);
+  margin-bottom: 12px;
+}
+.sales-alerts summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  cursor: pointer;
+}
+.sales-alerts ul {
+  margin-top: 8px;
+}
+.matrix-scroll {
+  overflow-x: auto;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #dde3ee;
+  border-radius: var(--radius);
+}
+.matrix-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.matrix-table caption {
+  text-align: left;
+  padding: 8px 12px 0;
+}
+.matrix-table th,
+.matrix-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #eef1f6;
+  white-space: nowrap;
+}
+.matrix-table thead th {
+  background: #f0f3f9;
+  font-size: 0.85rem;
+}
+.matrix-table tbody th,
+.matrix-table tfoot th {
+  text-align: left;
+  font-weight: normal;
+}
+.matrix-table td.zero {
+  color: #b0b8c8;
+}
+.matrix-table td.strong,
+.matrix-table tfoot td,
+.matrix-table tfoot th {
+  font-weight: bold;
+}
+.matrix-table tfoot tr {
+  background: #f0f3f9;
+}
+.matrix-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: inherit;
+}
+.matrix-table tbody th:first-child {
+  background: #fff;
+}
+.matrix-table thead th:first-child,
+.matrix-table tfoot th:first-child {
+  background: #f0f3f9;
+}

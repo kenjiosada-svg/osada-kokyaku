@@ -13,6 +13,7 @@ import { linkedResale, purchaseReachedContract } from "@/lib/resale-link";
 import { calcManagementPlan } from "@/lib/management";
 import { SINGLE_DATE_DEAL_TYPES } from "@/lib/master";
 import { useLoad } from "@/lib/use-load";
+import { dealSalesAlerts } from "@/lib/sales-alerts";
 
 export default function DealSalesPage() {
   const { id } = useParams<{ id: string }>();
@@ -54,6 +55,7 @@ export default function DealSalesPage() {
   const isResale = deal.type === "再販";
   const singleDate = SINGLE_DATE_DEAL_TYPES.includes(deal.type);
   const isPurchase = deal.type === "仕入";
+  const salesAlerts = dealSalesAlerts(deal, items, data.resale ?? undefined);
   if (deal.type === "管理") {
     const plan = calcManagementPlan(
       deal.rooms ?? [],
@@ -111,6 +113,16 @@ export default function DealSalesPage() {
         <Link href={`/deals/${deal.id}/edit`}>{deal.title}</Link> ＞ 売上
       </p>
       <h1>{isResale ? "収支計算（自社再販）" : isPurchase ? "収支計算（買取再販の見込み）" : "売上の入力"}</h1>
+
+      {salesAlerts.length > 0 && (
+        <div className="error-box" role="alert">
+          <p>
+            <strong>入力漏れ：</strong>
+            {salesAlerts.join("／")}
+          </p>
+          {!isResale && <p className="small">売上がない案件は、下の「この案件は売上なし」にチェックすると、この表示が消えます。</p>}
+        </div>
+      )}
 
       <div className="card doc-summary">
         <div>
