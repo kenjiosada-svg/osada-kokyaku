@@ -10,7 +10,7 @@ import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
 import type { Deal, DealStatus, DealType } from "@/lib/types";
 import { SHEET_DEAL_TYPES, addDealToSheet, dealOnSheet } from "@/lib/listing-sheet";
 import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
-import ManagedList from "@/components/ManagedList";
+import ManagedTab from "@/components/ManagedTab";
 import { useLoad } from "@/lib/use-load";
 
 function Board() {
@@ -108,7 +108,7 @@ function Board() {
       )}
 
       {type === "管理" && view === "properties" ? (
-        <ManagedList />
+        <ManagedTab />
       ) : (
       <>
       <div className="board-toolbar">

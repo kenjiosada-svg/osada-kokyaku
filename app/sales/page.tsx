@@ -8,7 +8,8 @@ import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, staffName } from "@/lib/helpers";
 import { DEAL_TYPES, SALE_CATEGORIES } from "@/lib/master";
 import { calcResale, splitAmount } from "@/lib/sales";
-import type { Customer, Deal, SaleShare, Staff } from "@/lib/types";
+import { MANAGED_ITEMS } from "@/lib/managed";
+import type { Customer, Deal, ManagedProperty, SaleShare, Staff } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
 
 type Base = "決済" | "契約";
@@ -29,7 +30,10 @@ interface ListItem {
 
 interface Row {
   item: ListItem;
+  /** 案件（管理物件の月次売上は、管理物件を案件の形にしたもの） */
   deal: Deal;
+  /** 行を押したときに開く画面 */
+  href: string;
   customer: Customer | undefined;
   /** 選んだベースでの計上日 */
   date: string | null;
@@ -39,22 +43,43 @@ interface Row {
 
 /** 並べ替え・項目別の順番（種別ごとの項目を重複なく並べたもの） */
 const RESALE = "自社再販";
-const ALL_CATEGORIES: string[] = [
-  ...Array.from(new Set(DEAL_TYPES.flatMap((t) => SALE_CATEGORIES[t]))),
-  RESALE,
-];
+const ALL_CATEGORIES: string[] = Array.from(
+  new Set([...DEAL_TYPES.flatMap((t) => SALE_CATEGORIES[t]), RESALE, ...MANAGED_ITEMS.map((it) => it.category)]),
+);
+
+/** 管理物件を一覧の行に出すための案件の形にする */
+function propertyAsDeal(p: ManagedProperty): Deal {
+  return {
+    id: p.id,
+    customerId: p.ownerId ?? "",
+    type: "管理",
+    title: p.name,
+    address: p.address,
+    amount: null,
+    stage: "契約",
+    status: "進行中",
+    staffId: p.staffId,
+    propertyType: null,
+    position: null,
+    stageHistory: [],
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+}
 
 export default function SalesListPage() {
   const { data } = useLoad(async () => {
     const store = getDataStore();
-    const [saleItems, resales, deals, customers, staff] = await Promise.all([
+    const [saleItems, resales, deals, customers, staff, properties, managedMonthly] = await Promise.all([
       store.listSaleItems(),
       store.listResaleProfits(),
       store.listDeals(),
       store.listCustomers(),
       store.listStaff(),
+      store.listManagedProperties(),
+      store.listManagedMonthly(),
     ]);
-    return { saleItems, resales, deals, customers, staff };
+    return { saleItems, resales, deals, customers, staff, properties, managedMonthly };
   }, []);
 
   const currentPeriod = periodOf(today());
@@ -97,14 +122,29 @@ export default function SalesListPage() {
         shares,
       };
     });
+    // 管理物件の月次売上：項目ごとに1行（対象月で計上、物件の担当者の売上）
+    const managedDeals = new Map(data.properties.map((p) => [p.id, propertyAsDeal(p)]));
+    const managedItems: (ListItem & { dealId: string })[] = data.managedMonthly.flatMap((m) =>
+      MANAGED_ITEMS.filter((it) => m[it.key] != null && m[it.key] !== 0).map((it) => ({
+        id: `managed-${m.propertyId}-${m.month}-${it.key}`,
+        dealId: m.propertyId,
+        category: it.category,
+        targetMonth: m.month,
+        contractDate: null,
+        paymentDate: null,
+        amount: m[it.key] as number,
+        shares: [{ staffId: managedDeals.get(m.propertyId)?.staffId ?? "", amount: m[it.key] as number }],
+      })),
+    );
     const items: (ListItem & { dealId: string })[] = [...data.saleItems, ...resaleItems] as (ListItem & {
       dealId: string;
     })[];
     const all: Row[] = [];
-    for (const item of items) {
-      const deal = dealMap.get(item.dealId);
+    for (const item of [...items, ...managedItems]) {
+      const managed = item.id.startsWith("managed-");
+      const deal = managed ? managedDeals.get(item.dealId) : dealMap.get(item.dealId);
       // 中止の案件と、管理の案件（見込みだけで売上は計上しない）は数えない
-      if (!deal || deal.status === "中止" || deal.type === "管理") continue;
+      if (!deal || deal.status === "中止" || (!managed && deal.type === "管理")) continue;
       if (category && item.category !== category) continue;
       if (dealType && deal.type !== dealType) continue;
       let amount = item.amount;
@@ -121,6 +161,7 @@ export default function SalesListPage() {
       all.push({
         item,
         deal,
+        href: managed ? `/managed/${deal.id}/edit` : `/deals/${deal.id}/sales`,
         customer: data.customers.find((c) => c.id === deal.customerId),
         date,
         amount,
@@ -165,6 +206,7 @@ export default function SalesListPage() {
   const periods = Array.from(
     new Set([
       currentPeriod,
+      ...data.managedMonthly.map((m) => periodOf(`${m.month}-01`)),
       ...[...data.saleItems, ...data.resales.map((p) => ({ ...p, targetMonth: null }))].flatMap((i) =>
         [i.contractDate, i.paymentDate, i.targetMonth && `${i.targetMonth}-01`]
           .filter((d): d is string => Boolean(d))
@@ -225,7 +267,7 @@ export default function SalesListPage() {
         ))}
       </div>
       <p className="small muted">
-        決算上の計上は決済ベース（入金日）です。管理料は対象月で計上します。金額はすべて税抜です。
+        決算上の計上は決済ベース（入金日）です。管理物件の月次売上は対象月で計上します。金額はすべて税抜です。
       </p>
 
       <div className="card filters">
@@ -344,7 +386,7 @@ export default function SalesListPage() {
                   </td>
                   <td data-label="項目">{r.item.category}</td>
                   <td data-label="案件・顧客" className="cell-title">
-                    <Link href={`/deals/${r.deal.id}/sales`}>{r.deal.title}</Link>
+                    <Link href={r.href}>{r.deal.title}</Link>
                     <span className="muted small"> {dealCustomerName(r.deal, r.customer)}</span>
                   </td>
                   <td data-label="種別">{r.deal.type}</td>
@@ -470,7 +512,7 @@ export default function SalesListPage() {
           <ul className="plain-list">
             {computed.undated.map((r) => (
               <li key={r.item.id} className="deal-row">
-                <Link href={`/deals/${r.deal.id}/sales`}>{r.deal.title}</Link>{" "}
+                <Link href={r.href}>{r.deal.title}</Link>{" "}
                 <span className="small muted">{dealCustomerName(r.deal, r.customer)}</span>
                 <div className="small">
                   {r.item.category} {formatYen(r.amount)}

@@ -8,6 +8,7 @@ import {
   DUMMY_DEAL_DOCUMENTS,
   DUMMY_DEALS,
   DUMMY_LISTINGS,
+  DUMMY_MANAGED_MONTHLY,
   DUMMY_MANAGED_PROPERTIES,
   DUMMY_RESALE_PROFITS,
   DUMMY_SALE_ITEMS,
@@ -21,6 +22,7 @@ import type {
   Deal,
   DealDocument,
   Listing,
+  ManagedMonthly,
   ManagedProperty,
   ResaleProfit,
   SaleItem,
@@ -66,6 +68,10 @@ export interface DataStore {
   saveManagedProperty(property: ManagedProperty): Promise<ManagedProperty>;
   deleteManagedProperty(id: string): Promise<void>;
 
+  listManagedMonthly(): Promise<ManagedMonthly[]>;
+  /** 物件と月が同じものは上書きする */
+  saveManagedMonthly(rows: ManagedMonthly[]): Promise<void>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -89,6 +95,7 @@ interface StoredData {
   resaleProfits: ResaleProfit[];
   listings: Listing[];
   managedProperties: ManagedProperty[];
+  managedMonthly: ManagedMonthly[];
 }
 
 function dummyData(): StoredData {
@@ -103,6 +110,7 @@ function dummyData(): StoredData {
     resaleProfits: DUMMY_RESALE_PROFITS,
     listings: DUMMY_LISTINGS,
     managedProperties: DUMMY_MANAGED_PROPERTIES,
+    managedMonthly: DUMMY_MANAGED_MONTHLY,
   });
 }
 
@@ -247,6 +255,19 @@ class LocalStorageDataStore implements DataStore {
   async deleteManagedProperty(id: string) {
     const data = this.load();
     data.managedProperties = data.managedProperties.filter((p) => p.id !== id);
+    this.save();
+  }
+
+  async listManagedMonthly() {
+    return structuredClone(this.load().managedMonthly);
+  }
+  async saveManagedMonthly(rows: ManagedMonthly[]) {
+    const data = this.load();
+    for (const row of rows) {
+      const i = data.managedMonthly.findIndex((x) => x.propertyId === row.propertyId && x.month === row.month);
+      if (i >= 0) data.managedMonthly[i] = structuredClone(row);
+      else data.managedMonthly.push(structuredClone(row));
+    }
     this.save();
   }
 

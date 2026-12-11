@@ -168,6 +168,22 @@ export interface ManagedProperty {
   updatedAt: DateString;
 }
 
+/** 管理物件の月次売上（1物件・1か月で1件。空欄＝null は「入力していない」、0円と区別する） */
+export interface ManagedMonthly {
+  propertyId: string;
+  /** 対象月（例："2026-12"） */
+  month: string;
+  /** 管理手数料（管理委託料） */
+  managementFee: number | null;
+  /** 更新事務手数料 */
+  renewalFee: number | null;
+  /** 鍵交換費用 */
+  keyFee: number | null;
+  /** 仲介手数料（オーナーから受け取る分） */
+  brokerageFee: number | null;
+  updatedAt: DateString;
+}
+
 /** 管理の部屋（部屋番号と賃料） */
 export interface Room {
   roomNo: string;

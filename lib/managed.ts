@@ -1,0 +1,39 @@
+// 管理物件の月次売上
+import type { ManagedMonthly, ManagedProperty } from "./types";
+
+export type ManagedItemKey = "managementFee" | "renewalFee" | "keyFee" | "brokerageFee";
+
+/** 月ごとに入力する項目（この順で表に並べる） */
+export const MANAGED_ITEMS: { key: ManagedItemKey; label: string; category: string }[] = [
+  { key: "managementFee", label: "管理手数料", category: "管理手数料" },
+  { key: "renewalFee", label: "更新事務手数料", category: "更新事務手数料" },
+  { key: "keyFee", label: "鍵交換費用", category: "鍵交換費用" },
+  { key: "brokerageFee", label: "仲介手数料", category: "仲介手数料（オーナーから）" },
+];
+
+/** その月に管理している物件か（管理開始月〜管理終了月） */
+export function managedInMonth(p: ManagedProperty, month: string): boolean {
+  return p.startMonth <= month && (!p.endMonth || month <= p.endMonth);
+}
+
+/** 管理手数料の目安（月額）＝（賃料＋共益費）×○％ */
+export function expectedMonthlyFee(p: ManagedProperty): number | null {
+  if (p.managementFeeRate == null) return null;
+  const base = p.rooms.reduce((a, r) => a + (r.rent ?? 0) + (r.commonFee ?? 0), 0);
+  return Math.floor((base * p.managementFeeRate) / 100 + 1e-6);
+}
+
+export function monthlyTotal(m: ManagedMonthly | undefined): number {
+  if (!m) return 0;
+  return MANAGED_ITEMS.reduce((a, it) => a + (m[it.key] ?? 0), 0);
+}
+
+/** 管理手数料が未入力の月（管理開始月〜指定の月まで） */
+export function missingFeeMonths(p: ManagedProperty, monthly: ManagedMonthly[], months: string[], upTo: string): string[] {
+  return months.filter(
+    (m) =>
+      m <= upTo &&
+      managedInMonth(p, m) &&
+      monthly.find((x) => x.propertyId === p.id && x.month === m)?.managementFee == null,
+  );
+}
