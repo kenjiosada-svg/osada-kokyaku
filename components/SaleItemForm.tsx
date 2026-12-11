@@ -26,10 +26,10 @@ export default function SaleItemForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  // 管理料は「毎月の管理料」（順番10）で入力するので、ここでは選ばせない（編集時を除く）
-  const categories = SALE_CATEGORIES[deal.type].filter(
-    (c) => c !== "管理料（月額）" || initial?.category === "管理料（月額）",
-  );
+  // 今は選べない項目（以前に入れた紹介料など）の明細を直すときは、その項目も残す
+  const base = SALE_CATEGORIES[deal.type];
+  const categories =
+    initial && !base.includes(initial.category) ? [...base, initial.category] : base;
   const shares = useShareRows(
     initial?.shares ?? templateShares ?? [{ staffId: deal.staffId, amount: 0 }],
     Boolean(initial),

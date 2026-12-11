@@ -277,11 +277,6 @@ export const DUMMY_SALE_ITEMS: SaleItem[] = [
     contractDate: "2026-10-15", paymentDate: "2026-11-05", shares: [{ staffId: "st2", amount: 85000 }],
     createdAt: "2026-10-15", updatedAt: "2026-11-05",
   }),
-  sale({
-    id: "sa05", dealId: "dl11", category: "保証会社紹介料", amount: 20000,
-    contractDate: "2026-10-15", shares: [{ staffId: "st2", amount: 20000 }],
-    createdAt: "2026-10-15", updatedAt: "2026-10-15",
-  }),
 ];
 
 export const DUMMY_DEAL_DOCUMENTS: DealDocument[] = [
