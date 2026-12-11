@@ -94,6 +94,17 @@ export const STAGES: Record<DealType, string[]> = {
 /** 必要書類チェックを使う種別 */
 export const DOCUMENT_DEAL_TYPES: DealType[] = ["売却", "購入", "仕入", "再販"];
 
+/**
+ * 必要書類の残りを案件ボードなどに出すか。
+ * 査定などの段階では不要なので、「契約」の段階以降（または完了）になってから出す。
+ */
+export function documentsDue(deal: { type: DealType; stage: string; status: string }): boolean {
+  if (!DOCUMENT_DEAL_TYPES.includes(deal.type)) return false;
+  if (deal.status === "完了") return true;
+  const stages = STAGES[deal.type];
+  return stages.indexOf(deal.stage) >= stages.indexOf("契約");
+}
+
 /** 契約日と入金日が同じ日なので、売上明細の日付を「契約日（計上日）」1つで入れる種別 */
 export const SINGLE_DATE_DEAL_TYPES: DealType[] = ["賃貸"];
 

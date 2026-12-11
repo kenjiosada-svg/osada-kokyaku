@@ -6,7 +6,7 @@ import { useState } from "react";
 import { getDataStore, newId } from "@/lib/data-store";
 import { formatDate, formatYen, today } from "@/lib/format";
 import { customerName, documentProgress, staffName } from "@/lib/helpers";
-import { DOCUMENT_DEAL_TYPES } from "@/lib/master";
+import { documentsDue } from "@/lib/master";
 import { useLoad } from "@/lib/use-load";
 
 export default function CustomerDetailPage() {
@@ -129,9 +129,7 @@ export default function CustomerDetailPage() {
             ) : (
               <ul className="plain-list">
                 {data.deals.map((d) => {
-                  const progress = DOCUMENT_DEAL_TYPES.includes(d.type)
-                    ? documentProgress(d, data.docs)
-                    : null;
+                  const progress = documentsDue(d) ? documentProgress(d, data.docs) : null;
                   return (
                     <li key={d.id} className="deal-row">
                       <div>

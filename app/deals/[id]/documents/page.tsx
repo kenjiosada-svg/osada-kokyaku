@@ -195,7 +195,7 @@ export default function DocumentsPage() {
                       <input
                         className="doc-memo"
                         defaultValue={c.memo}
-                        placeholder="メモ（例：12/5に郵送予定）"
+                        placeholder="メモ（例：12/5に取得予定）"
                         aria-label={`${doc.name}のメモ`}
                         onBlur={(e) => {
                           if (e.target.value !== c.memo) save(doc, { memo: e.target.value }, false);

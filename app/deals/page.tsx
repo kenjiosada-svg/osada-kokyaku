@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { getDataStore } from "@/lib/data-store";
 import { formatDate, formatYen, today } from "@/lib/format";
 import { dealCustomerName, documentProgress, staffName } from "@/lib/helpers";
-import { DEAL_TYPES, DOCUMENT_DEAL_TYPES, STAGES } from "@/lib/master";
+import { DEAL_TYPES, STAGES, documentsDue } from "@/lib/master";
 import type { Deal, DealStatus, DealType } from "@/lib/types";
 import { SHEET_DEAL_TYPES, addDealToSheet, dealOnSheet } from "@/lib/listing-sheet";
 import { linkResaleFromPurchase, linkedResale } from "@/lib/resale-link";
@@ -170,7 +170,7 @@ function Board() {
               {cards.length === 0 && <p className="small muted column-empty">なし</p>}
               {cards.map((d) => {
                 const customer = data.customers.find((c) => c.id === d.customerId);
-                const progress = DOCUMENT_DEAL_TYPES.includes(d.type) ? documentProgress(d, data.docs) : null;
+                const progress = documentsDue(d) ? documentProgress(d, data.docs) : null;
                 const isLast = si === stages.length - 1;
                 return (
                   <div key={d.id} className={`deal-card status-${d.status}${d.id === linkedId ? " just-linked" : ""}`}>
