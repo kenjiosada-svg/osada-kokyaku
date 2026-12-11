@@ -1696,5 +1696,6 @@ h2 .doc-chip {
 }
 @media (min-width: 801px) {
   .monthly-table td.cell-title { min-width: 10em; }
-  .monthly-table th { white-space: normal; }
+  .monthly-table th { white-space: nowrap; font-size: 0.8rem; }
+  .monthly-table td input { min-width: 6em; }
 }

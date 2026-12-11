@@ -239,6 +239,7 @@ function MonthlyEditor({
       </p>
       {error && <p className="text-danger">{error}</p>}
 
+      <div className="table-scroll">
       <table className="list-table monthly-table">
         <thead>
           <tr>
@@ -299,6 +300,7 @@ function MonthlyEditor({
           </tr>
         </tfoot>
       </table>
+      </div>
 
       <div className="form-actions monthly-actions">
         {message && <span className="text-ok">{message}</span>}
