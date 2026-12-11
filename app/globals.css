@@ -1408,7 +1408,7 @@ h2 .doc-chip {
 @media (max-width: 800px) {
   .nav {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 2px;
   }
 }
@@ -1812,4 +1812,50 @@ h2 .doc-chip {
 .matrix-table thead th:first-child,
 .matrix-table tfoot th:first-child {
   background: #f0f3f9;
+}
+
+/* 日報 */
+.current-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.current-user .field {
+  margin: 0;
+  min-width: 12em;
+}
+.current-user p {
+  margin: 0;
+}
+.prev-todo {
+  border-left: 4px solid #1b2f5e;
+  background: #f4f7fc;
+  margin-bottom: 12px;
+}
+.prev-todo h2,
+.report-view h2 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+.report-view h3 {
+  font-size: 0.9rem;
+  margin: 12px 0 4px;
+  color: #4a5670;
+}
+.pre-wrap {
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+.report-form .field-date {
+  max-width: 14em;
+}
+.report-form textarea {
+  width: 100%;
+}
+.notice-box.warn {
+  background: var(--color-warning-bg);
+  border-color: #e0c97a;
+  color: #6b4e00;
 }

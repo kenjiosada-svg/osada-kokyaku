@@ -362,3 +362,20 @@ export interface DealDocument {
   notApplicable: boolean;
   memo: string;
 }
+
+/** 日報（1人1日1件） */
+export interface DailyReport {
+  id: string;
+  /** 書いた人 */
+  staffId: string;
+  /** 日付（西暦 YYYY-MM-DD） */
+  date: DateString;
+  /** 業務内容 */
+  work: string;
+  /** 所感 */
+  impression: string;
+  /** 次回出社時にやること */
+  nextTodo: string;
+  createdAt: DateString;
+  updatedAt: DateString;
+}

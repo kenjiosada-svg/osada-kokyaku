@@ -1,6 +1,6 @@
 // 研修用のダミーデータ。実在の人・会社とは関係ありません。
 // 電話番号は架空、メールは example.com、住所の町名は「○○」で伏せています。
-import type { ContactLog, Customer, Deal, DealDocument, Listing, ManagedMonthly, ManagedProperty, ReferralMonthly, ResaleProfit, SaleItem, Staff } from "./types";
+import type { ContactLog, Customer, DailyReport, Deal, DealDocument, Listing, ManagedMonthly, ManagedProperty, ReferralMonthly, ResaleProfit, SaleItem, Staff } from "./types";
 
 export const DUMMY_STAFF: Staff[] = [
   { id: "st1", name: "長田", active: true },
@@ -462,4 +462,19 @@ export const DUMMY_MANAGED_MONTHLY: ManagedMonthly[] = [
 /** 紹介料（月別）：手代木の2026/11分 */
 export const DUMMY_REFERRAL_MONTHLY: ReferralMonthly[] = [
   { staffId: "st2", month: "2026-11", nsRescue: 5000, contentsInsurance: 8000, guarantee: 15000, updatedAt: "2026-11-30" },
+];
+
+function report(staffId: string, date: string, work: string, impression: string, nextTodo: string): DailyReport {
+  return { id: `rp-${staffId}-${date}`, staffId, date, work, impression, nextTodo, createdAt: date, updatedAt: date };
+}
+
+/** 日報：長田・手代木の 2026/12/07〜12/10 分（研修用の架空の内容） */
+export const DUMMY_DAILY_REPORTS: DailyReport[] = [
+  report("st1", "2026-12-07", "中原区○○町 戸建売却：決済に向けて必要書類の確認。\n鶴見区 マンション売却：査定書を作成。", "決済の日程調整を早めに進めたい。", "司法書士に決済日の候補を連絡する。"),
+  report("st1", "2026-12-08", "司法書士と決済日の調整。\n中区 再販マンション：申込者のローン事前審査の状況を確認。", "事前審査は今週中に結果が出る見込み。", "鶴見区 マンション売却の査定書を仕上げて送る。"),
+  report("st1", "2026-12-09", "鶴見区 マンション売却：査定書を送付し、電話で説明。\n神奈川区○○ 土地：買付の条件を社内で検討。", "売主様は媒介契約に前向き。", "媒介契約書を準備する。中区 再販マンションの審査結果を確認する。"),
+  report("st1", "2026-12-10", "媒介契約書の準備。\n中区 再販マンション：事前審査の承認を確認し、契約日を調整。", "年内の契約に間に合いそう。", "重要事項説明書の作成を始める。"),
+  report("st2", "2026-12-07", "川崎区 1LDK 賃貸：内見の案内2件。\nコーポ大川：12月の更新の書類を送付。", "内見のお客様は駅からの近さを重視。", "西区 アパート管理受託の打合せ資料を作る。"),
+  report("st2", "2026-12-08", "西区 アパート管理受託：オーナー様と打合せ。管理手数料と募集条件を説明。", "入居率の見込みを丁寧に説明できた。", "打合せの内容をまとめて送る。"),
+  report("st2", "2026-12-10", "打合せのまとめを送付。\n川崎区 1LDK 賃貸：申込の意向を確認。", "申込は週末に決めるとのこと。", "保証会社の審査の流れを案内する。コーポ大川の11月分の入金を確認する。"),
 ];

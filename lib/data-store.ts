@@ -4,6 +4,7 @@
 // getDataStore() の返す先を差し替えるだけでよい。
 import {
   DUMMY_CONTACT_LOGS,
+  DUMMY_DAILY_REPORTS,
   DUMMY_CUSTOMERS,
   DUMMY_DEAL_DOCUMENTS,
   DUMMY_DEALS,
@@ -27,6 +28,7 @@ import type {
   ManagedMonthly,
   ManagedProperty,
   ReferralMonthly,
+  DailyReport,
   ResaleProfit,
   SaleItem,
   Staff,
@@ -79,6 +81,11 @@ export interface DataStore {
   /** 担当者と月が同じものは上書きする */
   saveReferralMonthly(rows: ReferralMonthly[]): Promise<void>;
 
+  /** 日報（新しい日付から順） */
+  listDailyReports(staffId?: string): Promise<DailyReport[]>;
+  getDailyReport(id: string): Promise<DailyReport | null>;
+  saveDailyReport(report: DailyReport): Promise<DailyReport>;
+
   /** 研修用：ダミーデータの状態に戻す */
   resetToDummy(): Promise<void>;
 }
@@ -104,6 +111,7 @@ interface StoredData {
   managedProperties: ManagedProperty[];
   managedMonthly: ManagedMonthly[];
   referralMonthly: ReferralMonthly[];
+  dailyReports: DailyReport[];
 }
 
 function dummyData(): StoredData {
@@ -120,6 +128,7 @@ function dummyData(): StoredData {
     managedProperties: DUMMY_MANAGED_PROPERTIES,
     managedMonthly: DUMMY_MANAGED_MONTHLY,
     referralMonthly: DUMMY_REFERRAL_MONTHLY,
+    dailyReports: DUMMY_DAILY_REPORTS,
   });
 }
 
@@ -283,6 +292,21 @@ class LocalStorageDataStore implements DataStore {
       else data.managedMonthly.push(structuredClone(row));
     }
     this.save();
+  }
+
+  async listDailyReports(staffId?: string) {
+    return structuredClone(
+      this.load()
+        .dailyReports.filter((r) => !staffId || r.staffId === staffId)
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    );
+  }
+  async getDailyReport(id: string) {
+    const r = this.load().dailyReports.find((x) => x.id === id);
+    return r ? structuredClone(r) : null;
+  }
+  async saveDailyReport(report: DailyReport) {
+    return this.upsert(this.load().dailyReports, report, (r) => r.id === report.id);
   }
 
   async listReferralMonthly() {
