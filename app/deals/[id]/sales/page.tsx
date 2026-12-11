@@ -11,6 +11,7 @@ import { dealCustomerName, staffName } from "@/lib/helpers";
 import type { SaleItem } from "@/lib/types";
 import { linkedResale, purchaseReachedContract } from "@/lib/resale-link";
 import { calcManagementPlan } from "@/lib/management";
+import { SINGLE_DATE_DEAL_TYPES } from "@/lib/master";
 import { useLoad } from "@/lib/use-load";
 
 export default function DealSalesPage() {
@@ -51,6 +52,7 @@ export default function DealSalesPage() {
   const paid = items.filter((s) => s.paymentDate).reduce((a, s) => a + s.amount, 0);
   const unpaidCount = items.filter((s) => !s.paymentDate).length;
   const isResale = deal.type === "再販";
+  const singleDate = SINGLE_DATE_DEAL_TYPES.includes(deal.type);
   const isPurchase = deal.type === "仕入";
   if (deal.type === "管理") {
     const plan = calcManagementPlan(
@@ -198,8 +200,21 @@ export default function DealSalesPage() {
                     <strong className="sale-amount">{formatYen(s.amount)}</strong>
                   </div>
                   <div className="sale-dates small">
-                    <span>契約日：{s.contractDate ? formatDate(s.contractDate) : <span className="text-danger">未入力</span>}</span>
-                    <span>入金日：{s.paymentDate ? formatDate(s.paymentDate) : <span className="text-danger">未入金</span>}</span>
+                    {singleDate ? (
+                      <span>
+                        契約日（計上日）：
+                        {s.contractDate ?? s.paymentDate ? (
+                          formatDate((s.contractDate ?? s.paymentDate) as string)
+                        ) : (
+                          <span className="text-danger">未入力</span>
+                        )}
+                      </span>
+                    ) : (
+                      <>
+                        <span>契約日：{s.contractDate ? formatDate(s.contractDate) : <span className="text-danger">未入力</span>}</span>
+                        <span>入金日：{s.paymentDate ? formatDate(s.paymentDate) : <span className="text-danger">未入金</span>}</span>
+                      </>
+                    )}
                   </div>
                   <div className="small">
                     按分：

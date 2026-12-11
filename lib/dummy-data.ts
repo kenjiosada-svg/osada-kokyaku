@@ -269,12 +269,12 @@ export const DUMMY_SALE_ITEMS: SaleItem[] = [
   // 賃貸：仲介手数料と広告料を分ける
   sale({
     id: "sa03", dealId: "dl11", category: "仲介手数料（借主から）", amount: 85000,
-    contractDate: "2026-10-15", paymentDate: "2026-10-20", shares: [{ staffId: "st2", amount: 85000 }],
+    contractDate: "2026-10-15", paymentDate: "2026-10-15", shares: [{ staffId: "st2", amount: 85000 }],
     createdAt: "2026-10-15", updatedAt: "2026-10-20",
   }),
   sale({
     id: "sa04", dealId: "dl11", category: "広告料", amount: 85000,
-    contractDate: "2026-10-15", paymentDate: "2026-11-05", shares: [{ staffId: "st2", amount: 85000 }],
+    contractDate: "2026-10-15", paymentDate: "2026-10-15", shares: [{ staffId: "st2", amount: 85000 }],
     createdAt: "2026-10-15", updatedAt: "2026-11-05",
   }),
 ];

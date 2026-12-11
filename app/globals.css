@@ -824,6 +824,43 @@ h2 .doc-chip {
   max-width: none;
 }
 
+.sale-category-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sale-category-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.sale-category-row.on {
+  background: #eef2fa;
+}
+
+.sale-category-amount {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sale-category-amount input {
+  width: 10em;
+  text-align: right;
+}
+
+.sale-category-total {
+  margin: 4px 8px 0;
+  text-align: right;
+}
+
 .sale-list {
   list-style: none;
   margin: 0;

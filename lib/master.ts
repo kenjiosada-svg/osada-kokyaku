@@ -94,6 +94,9 @@ export const STAGES: Record<DealType, string[]> = {
 /** 必要書類チェックを使う種別 */
 export const DOCUMENT_DEAL_TYPES: DealType[] = ["売却", "購入", "仕入", "再販"];
 
+/** 契約日と入金日が同じ日なので、売上明細の日付を「契約日（計上日）」1つで入れる種別 */
+export const SINGLE_DATE_DEAL_TYPES: DealType[] = ["賃貸"];
+
 /** 種別ごとに選べる売上の項目 */
 // 保証会社・家財保険・NSレスキューの紹介料は「管理 → 紹介料（月別）」で担当者ごとに入力する（二重計上を防ぐ）
 const RENTAL_EXTRAS: SaleCategory[] = ["鍵交換費用"];
