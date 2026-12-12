@@ -1,11 +1,15 @@
 :root {
-  --color-bg: #f5f6f8;
-  --color-surface: #ffffff;
-  --color-text: #1f2328;
-  --color-muted: #5f6b7a;
-  --color-border: #d8dde3;
+  /* KAEROの濃紺を基調にした色 */
   --color-primary: #1b2f5e;
+  --color-primary-dark: #12214a;
+  --color-primary-tint: #e8edf7;
+  --color-primary-soft: var(--color-primary-soft);
   --color-primary-text: #ffffff;
+  --color-bg: #f1f4f9;
+  --color-surface: #ffffff;
+  --color-text: #1a2236;
+  --color-muted: #5a657d;
+  --color-border: #d3dae8;
   --color-danger: #c62828;
   --color-danger-bg: #fdecea;
   --color-warning-bg: #fff6d6;
@@ -37,6 +41,10 @@ a {
 h1 {
   font-size: 1.4rem;
   margin: 0 0 16px;
+  color: var(--color-primary);
+  border-left: 5px solid var(--color-primary);
+  padding-left: 10px;
+  line-height: 1.3;
 }
 
 .container {
@@ -54,7 +62,9 @@ main.container {
 
 /* ヘッダー */
 .header {
-  background: var(--color-primary);
+  background: var(--color-primary-dark);
+  border-bottom: 3px solid var(--color-primary);
+  box-shadow: 0 2px 6px rgba(18, 33, 74, 0.25);
   color: var(--color-primary-text);
   position: sticky;
   top: 0;
@@ -96,7 +106,8 @@ main.container {
 }
 
 .nav-link.active {
-  background: rgba(255, 255, 255, 0.25);
+  background: #fff;
+  color: var(--color-primary);
   font-weight: bold;
 }
 
@@ -114,6 +125,7 @@ main.container {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 16px;
+  box-shadow: 0 1px 2px rgba(18, 33, 74, 0.06);
 }
 
 .muted {
@@ -216,7 +228,7 @@ h3 {
 
 .badge {
   display: inline-block;
-  background: #e6ebf5;
+  background: var(--color-primary-tint);
   color: var(--color-primary);
   border-radius: 4px;
   padding: 0 6px;
@@ -389,7 +401,8 @@ input[type="radio"] {
 }
 
 .list-table th {
-  background: #eef1f6;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
   font-size: 0.85rem;
   white-space: nowrap;
 }
@@ -573,7 +586,7 @@ input[type="radio"] {
 
 .column {
   flex: 0 0 240px;
-  background: #e9edf3;
+  background: var(--color-primary-tint);
   border-radius: var(--radius);
   padding: 8px;
   display: flex;
@@ -784,7 +797,7 @@ h2 .doc-chip {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  background: #eef1f6;
+  background: var(--color-primary-tint);
   border-radius: var(--radius);
   padding: 8px 12px;
 }
@@ -800,7 +813,7 @@ h2 .doc-chip {
 
 /* 売上 */
 .sale-chip {
-  background: #e6ebf5;
+  background: var(--color-primary-tint);
   color: var(--color-primary);
   border: 1px solid var(--color-primary);
 }
@@ -842,7 +855,7 @@ h2 .doc-chip {
 }
 
 .sale-category-row.on {
-  background: #eef2fa;
+  background: var(--color-primary-tint);
 }
 
 .sale-category-amount {
@@ -905,7 +918,7 @@ h2 .doc-chip {
 }
 
 .share-box {
-  background: #f7f8fb;
+  background: var(--color-primary-soft);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 12px;
@@ -1011,7 +1024,7 @@ h2 .doc-chip {
 
 .list-table tfoot td {
   font-weight: bold;
-  background: #eef1f6;
+  background: var(--color-primary-tint);
 }
 
 .list-table tr.future td {
@@ -1315,7 +1328,7 @@ h2 .doc-chip {
   white-space: pre-wrap;
 }
 .listing-table tr.listing-closed td {
-  background: #f6f7f9;
+  background: var(--color-primary-soft);
   color: var(--color-muted);
 }
 .listing-table .status-select {
@@ -1419,7 +1432,7 @@ h2 .doc-chip {
   border-radius: var(--radius);
   padding: 12px;
   margin-bottom: 12px;
-  background: #f8f9fb;
+  background: var(--color-primary-soft);
 }
 .rooms-units {
   max-width: 220px;
@@ -1520,7 +1533,7 @@ h2 .doc-chip {
 }
 .leasing-option.active {
   border-color: var(--color-primary);
-  background: #e6ebf5;
+  background: var(--color-primary-tint);
 }
 @media (max-width: 800px) {
   /* スマホ：部屋番号・賃料・共益費・外す を1行に */
@@ -1709,7 +1722,7 @@ h2 .doc-chip {
     align-items: center;
   }
   .monthly-table tfoot tr {
-    background: #eef1f6;
+    background: var(--color-primary-tint);
   }
   .monthly-table tfoot td:first-child {
     font-size: 1rem;
@@ -1741,7 +1754,7 @@ h2 .doc-chip {
   opacity: 0.8;
 }
 .referral-table tr.this-month-row td {
-  background: #f3f6fb;
+  background: var(--color-primary-soft);
 }
 
 /* 売上の入力漏れ・月 × 担当者／種別の集計 */
@@ -1763,7 +1776,7 @@ h2 .doc-chip {
   overflow-x: auto;
   margin-bottom: 16px;
   background: #fff;
-  border: 1px solid #dde3ee;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
 .matrix-table {
@@ -1778,11 +1791,11 @@ h2 .doc-chip {
 .matrix-table th,
 .matrix-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid #eef1f6;
+  border-bottom: 1px solid var(--color-primary-tint);
   white-space: nowrap;
 }
 .matrix-table thead th {
-  background: #f0f3f9;
+  background: var(--color-primary-tint);
   font-size: 0.85rem;
 }
 .matrix-table tbody th,
@@ -1799,7 +1812,7 @@ h2 .doc-chip {
   font-weight: bold;
 }
 .matrix-table tfoot tr {
-  background: #f0f3f9;
+  background: var(--color-primary-tint);
 }
 .matrix-table th:first-child {
   position: sticky;
@@ -1811,7 +1824,7 @@ h2 .doc-chip {
 }
 .matrix-table thead th:first-child,
 .matrix-table tfoot th:first-child {
-  background: #f0f3f9;
+  background: var(--color-primary-tint);
 }
 
 /* 日報 */
@@ -1831,7 +1844,7 @@ h2 .doc-chip {
 }
 .prev-todo {
   border-left: 4px solid #1b2f5e;
-  background: #f4f7fc;
+  background: var(--color-primary-soft);
   margin-bottom: 12px;
 }
 .prev-todo h2,
@@ -1842,7 +1855,7 @@ h2 .doc-chip {
 .report-view h3 {
   font-size: 0.9rem;
   margin: 12px 0 4px;
-  color: #4a5670;
+  color: var(--color-primary);
 }
 .pre-wrap {
   white-space: pre-wrap;
@@ -1888,7 +1901,7 @@ h2 .doc-chip {
 }
 .report-body dt {
   font-size: 0.8rem;
-  color: #4a5670;
+  color: var(--color-primary);
   margin-top: 6px;
 }
 .report-body dd {
@@ -1919,4 +1932,35 @@ h2 .doc-chip {
 }
 .delete-panel .field {
   max-width: 20em;
+}
+
+/* 濃紺を基調にした細かな仕上げ */
+.button:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+.button.secondary:hover:not(:disabled) {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+.button.danger:hover:not(:disabled) {
+  background: #a51f1f;
+  border-color: #a51f1f;
+  color: #fff;
+}
+.tab {
+  color: var(--color-primary);
+}
+.tab:hover:not(.active) {
+  background: var(--color-primary-soft);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(27, 47, 94, 0.35);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+}
+.footer {
+  color: var(--color-muted);
 }
